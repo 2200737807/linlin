@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.IdeaCapture" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
-        <item name="colorPrimary">#0D1119</item>
-        <item name="colorPrimaryDark">#080B12</item>
-        <item name="colorAccent">#4DD6C1</item>
-        <item name="android:windowBackground">#080B12</item>
-        <item name="android:textColorPrimary">#E4ECF7</item>
-        <item name="android:textColorSecondary">#8B9AB2</item>
-        <item name="android:statusBarColor">#080B12</item>
-        <item name="android:navigationBarColor">#080B12</item>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 固定浅色：深色模式下也保持渐变可爱风，避免变回黑底 -->
+    <style name="Theme.IdeaCapture" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/purple</item>
+        <item name="colorPrimaryDark">@color/purple_deep</item>
+        <item name="colorAccent">@color/purple</item>
+        <item name="android:windowBackground">@color/bg_page</item>
+        <item name="android:textColorPrimary">@color/text_main</item>
+        <item name="android:textColorSecondary">@color/text_sub</item>
+        <item name="android:statusBarColor">@color/purple</item>
+        <item name="android:navigationBarColor">@color/card</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
 </resources>

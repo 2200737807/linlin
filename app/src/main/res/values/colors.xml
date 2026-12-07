@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="accent">#4DD6C1</color>
-    <color name="accent_dark">#1A3A38</color>
+    <!-- 主色：薰衣草紫 -->
+    <color name="purple">#9B8AF0</color>
+    <color name="purple_deep">#7A6AE0</color>
+    <color name="purple_light">#F3EDFF</color>
+    <color name="pink">#FF9FB8</color>
+    <color name="peach">#FFA862</color>
+    <color name="mint">#5BCFA6</color>
+
+    <!-- 背景与文字 -->
+    <color name="bg_page">#FBF7FF</color>
+    <color name="bg_warm">#FFF8EF</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text_main">#3F3859</color>
+    <color name="text_sub">#8C86A3</color>
+    <color name="text_hint">#B5AEC6</color>
+    <color name="divider">#F0EBFA</color>
+
+    <!-- 兼容旧引用 -->
+    <color name="accent">#9B8AF0</color>
+    <color name="accent_dark">#F3EDFF</color>
 </resources>
