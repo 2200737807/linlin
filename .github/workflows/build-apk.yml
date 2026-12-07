@@ -18,12 +18,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK platform
+      - name: Setup Android SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "$GITHUB_ENV:"
+          cat $GITHUB_ENV
+          echo "sdkmanager location:"
+          which sdkmanager || true
+          ls $ANDROID_HOME/cmdline-tools/latest/bin/ 2>/dev/null | head || true
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
           echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "local.properties:"
+          cat local.properties
 
       - name: Grant gradle executable
         run: chmod +x ./gradlew
