@@ -412,12 +412,15 @@
         </ScrollView>
     </FrameLayout>
 
-    <!-- ============ 底部青绿胶囊导航 ============ -->
+    <!-- ============ 底部青绿胶囊导航（自适应：三等分同坐标系，加号严格居中） ============ -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="74dp"
-        android:background="@color/bg_page">
+        android:background="@color/bg_page"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
+        <!-- 胶囊本体：三格等分，左右图标 + 中间加号槽位共用一套坐标系 -->
         <LinearLayout
             android:id="@+id/navBar"
             android:layout_width="match_parent"
@@ -426,30 +429,70 @@
             android:layout_marginHorizontal="16dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
+            android:clipChildren="false"
             android:background="@drawable/bg_nav">
 
-            <TextView android:id="@+id/tabFlow" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:text="≡" android:textColor="#FFFFFF" android:textSize="18sp" android:clickable="true" android:focusable="true" />
+            <!-- 左槽 -->
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1">
 
-            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                <TextView
+                    android:id="@+id/tabFlow"
+                    android:layout_width="48dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:text="≡"
+                    android:textColor="#FFFFFF"
+                    android:textSize="18sp"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </FrameLayout>
 
-            <TextView android:id="@+id/tabWander" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:text="✦" android:textColor="#FFFFFF" android:textSize="16sp" android:clickable="true" android:focusable="true" />
+            <!-- 中槽：加号圆在槽内水平居中，仅轻微上凸 -->
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clipChildren="false">
+
+                <TextView
+                    android:id="@+id/fabAdd"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:layout_gravity="top|center_horizontal"
+                    android:layout_marginTop="-9dp"
+                    android:gravity="center"
+                    android:text="+"
+                    android:textColor="#FFFFFF"
+                    android:textSize="25sp"
+                    android:background="@drawable/bg_fab"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:elevation="4dp" />
+            </FrameLayout>
+
+            <!-- 右槽 -->
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1">
+
+                <TextView
+                    android:id="@+id/tabWander"
+                    android:layout_width="48dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:text="✦"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </FrameLayout>
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/fabAdd"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_centerHorizontal="true"
-            android:layout_alignTop="@id/navBar"
-            android:layout_marginTop="-16dp"
-            android:gravity="center"
-            android:text="+"
-            android:textColor="#FFFFFF"
-            android:textSize="26sp"
-            android:background="@drawable/bg_fab"
-            android:clickable="true"
-            android:focusable="true"
-            android:elevation="4dp" />
     </RelativeLayout>
 
 </LinearLayout>
