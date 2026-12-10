@@ -39,19 +39,19 @@ jobs:
       - name: Grant gradle executable
         run: chmod +x ./gradlew
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Build release APK (R8 minify + resource shrink)
+        run: ./gradlew assembleRelease --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: idea-capture-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/release/*.apk
           retention-days: 90
 
       - name: Publish APK to apk branch
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk 灵感捕获.apk
+          cp app/build/outputs/apk/release/app-release.apk 灵感捕获.apk
           git config user.name "CI"
           git config user.email "ci@users.noreply.github.com"
           git checkout -B apk
