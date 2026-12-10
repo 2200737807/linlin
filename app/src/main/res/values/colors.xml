@@ -1,23 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 主色：薰衣草紫 -->
+    <!-- 主色：青绿 -->
+    <color name="teal">#4FB3A8</color>
+    <color name="teal_deep">#2E8F86</color>
+    <color name="teal_light">#E6F5F2</color>
+
+    <!-- 强调色：橙黄 -->
+    <color name="amber">#F5A623</color>
+    <color name="amber_deep">#DB9316</color>
+    <color name="amber_light">#FFF4E2</color>
+
+    <!-- 情绪色板：琥珀 / 青绿 / 紫 / 粉 / 薄荷 -->
+    <color name="mood_amber">#F5A623</color>
+    <color name="mood_teal">#4FB3A8</color>
+    <color name="mood_purple">#9B8AF0</color>
+    <color name="mood_pink">#FF9FB8</color>
+    <color name="mint">#5BCFA6</color>
+
+    <!-- 背景与文字 -->
+    <color name="bg_page">#F7F8F7</color>
+    <color name="bg_warm">#FFF8EF</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text_main">#2F3A38</color>
+    <color name="text_sub">#85908E</color>
+    <color name="text_hint">#B3BCBA</color>
+    <color name="divider">#EEF1F0</color>
+
+    <!-- 兼容旧引用（避免资源引用断裂） -->
     <color name="purple">#9B8AF0</color>
     <color name="purple_deep">#7A6AE0</color>
     <color name="purple_light">#F3EDFF</color>
     <color name="pink">#FF9FB8</color>
     <color name="peach">#FFA862</color>
-    <color name="mint">#5BCFA6</color>
-
-    <!-- 背景与文字 -->
-    <color name="bg_page">#FBF7FF</color>
-    <color name="bg_warm">#FFF8EF</color>
-    <color name="card">#FFFFFF</color>
-    <color name="text_main">#3F3859</color>
-    <color name="text_sub">#8C86A3</color>
-    <color name="text_hint">#B5AEC6</color>
-    <color name="divider">#F0EBFA</color>
-
-    <!-- 兼容旧引用 -->
-    <color name="accent">#9B8AF0</color>
-    <color name="accent_dark">#F3EDFF</color>
+    <color name="accent">#4FB3A8</color>
+    <color name="accent_dark">#2E8F86</color>
 </resources>

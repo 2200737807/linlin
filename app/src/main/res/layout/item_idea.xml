@@ -1,25 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/itemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:background="@drawable/bg_card_small"
-    android:padding="14dp"
     android:layout_marginBottom="10dp"
-    android:gravity="center_vertical">
+    android:gravity="top">
 
     <View
-        android:id="@+id/categoryDot"
-        android:layout_width="10dp"
-        android:layout_height="10dp"
-        android:layout_marginEnd="12dp"
-        android:background="@drawable/bg_chip_purple" />
+        android:id="@+id/timelineDot"
+        android:layout_width="9dp"
+        android:layout_height="9dp"
+        android:layout_marginTop="18dp"
+        android:layout_marginEnd="11dp"
+        android:background="@drawable/bg_mood_amber" />
 
     <LinearLayout
+        android:id="@+id/cardBody"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:padding="13dp"
+        android:background="@drawable/bg_card_stroke_amber">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -32,14 +35,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/text_hint"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
 
             <TextView
                 android:id="@+id/tvSource"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:textColor="@color/purple"
+                android:textColor="@color/teal"
                 android:textSize="10sp" />
 
             <TextView
@@ -48,7 +51,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text="置顶"
-                android:textColor="@color/pink"
+                android:textColor="@color/amber"
                 android:textSize="10sp"
                 android:visibility="gone" />
         </LinearLayout>
@@ -59,24 +62,24 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:textColor="@color/text_main"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:lineSpacingExtra="2dp"
-            android:maxLines="3"
+            android:maxLines="4"
             android:ellipsize="end" />
 
         <TextView
             android:id="@+id/tvTags"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/purple"
+            android:layout_marginTop="7dp"
+            android:textColor="@color/teal_deep"
             android:textSize="11sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="8dp">
+            android:layout_marginTop="9dp"
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/btnPin"
