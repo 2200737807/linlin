@@ -15,12 +15,21 @@ android {
         versionName = "2.1"
     }
 
+    signingConfigs {
+        create("release") {
+            // 固定签名密钥随仓库提交，保证每次构建签名一致 —— 可覆盖安装、旧数据不丢
+            storeFile = file("linzhizhi-release.p12")
+            storePassword = "lzz2026fixed"
+            keyAlias = "linzhizhi"
+            keyPassword = "lzz2026fixed"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // 复用 debug 签名，保证与旧版签名一致，可直接覆盖安装且不丢数据
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
