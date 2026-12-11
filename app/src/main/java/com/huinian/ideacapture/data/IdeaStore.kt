@@ -11,7 +11,7 @@ class IdeaStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_
 
     companion object {
         const val DB_NAME = "idea_capture.db"
-        const val DB_VERSION = 2
+        const val DB_VERSION = 3
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -29,20 +29,26 @@ class IdeaStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_
                 version INTEGER NOT NULL,
                 dirty INTEGER NOT NULL,
                 mood TEXT NOT NULL DEFAULT 'amber',
-                archived INTEGER NOT NULL DEFAULT 0
+                archived INTEGER NOT NULL DEFAULT 0,
+                remindAt INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
     }
 
     /**
-     * v1 -> v2：仅新增两列，绝不重建表、不改动旧数据。
-     * 旧记录的 mood 取默认 'amber'，archived 取默认 0，旧档原样保留。
+     * 逐级迁移：只新增列，绝不重建表、不改动旧数据。
+     * v1 -> v2：mood='amber'、archived=0
+     * v2 -> v3：remindAt=0（无提醒）
+     * 旧记录全部原样保留，升级后自动可读。
      */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE ideas ADD COLUMN mood TEXT NOT NULL DEFAULT 'amber'")
             db.execSQL("ALTER TABLE ideas ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE ideas ADD COLUMN remindAt INTEGER NOT NULL DEFAULT 0")
         }
     }
 
@@ -110,6 +116,20 @@ class IdeaStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_
         return list
     }
 
+    /** 开机自启时恢复提醒：取所有未删除、未归档且提醒时间在未来的记录 */
+    fun getPendingReminders(now: Long): List<Idea> {
+        val list = mutableListOf<Idea>()
+        val cursor: Cursor = readableDatabase.query(
+            "ideas", null,
+            "deleted=0 AND archived=0 AND remindAt>?",
+            arrayOf(now.toString()), null, null, "remindAt ASC"
+        )
+        cursor.use {
+            while (it.moveToNext()) list.add(fromCursor(it))
+        }
+        return list
+    }
+
     private fun toValues(idea: Idea): ContentValues = ContentValues().apply {
         put("id", idea.id)
         put("content", idea.content)
@@ -123,6 +143,7 @@ class IdeaStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_
         put("dirty", if (idea.dirty) 1 else 0)
         put("mood", idea.mood)
         put("archived", if (idea.archived) 1 else 0)
+        put("remindAt", idea.remindAt)
     }
 
     private fun fromCursor(c: Cursor): Idea = Idea(
@@ -138,5 +159,6 @@ class IdeaStore(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_
         dirty = c.getInt(c.getColumnIndexOrThrow("dirty")) == 1,
         mood = c.getColumnIndex("mood").let { idx -> if (idx >= 0) c.getString(idx) else "amber" },
         archived = c.getColumnIndex("archived").let { idx -> if (idx >= 0) c.getInt(idx) == 1 else false },
+        remindAt = c.getColumnIndex("remindAt").let { idx -> if (idx >= 0) c.getLong(idx) else 0L },
     )
 }

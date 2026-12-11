@@ -11,7 +11,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- ============ 屏1：捕捉首屏（默认） ============ -->
+        <!-- ============ 屏1：捕捉首屏 ============ -->
         <ScrollView
             android:id="@+id/pageCapture"
             android:layout_width="match_parent"
@@ -37,7 +37,6 @@
                         android:layout_height="34dp"
                         android:background="@drawable/bg_logo"
                         android:gravity="center">
-
                         <View
                             android:layout_width="12dp"
                             android:layout_height="12dp"
@@ -51,28 +50,40 @@
                         android:layout_marginStart="10dp"
                         android:text="@string/app_name"
                         android:textColor="@color/text_main"
-                        android:textSize="14sp"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvToday"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:gravity="center"
+                        android:paddingHorizontal="12dp"
+                        android:text="今天"
+                        android:textColor="@color/teal_deep"
+                        android:textSize="11sp"
+                        android:background="@drawable/bg_chip_unselected" />
 
                     <View
                         android:layout_width="28dp"
                         android:layout_height="28dp"
+                        android:layout_marginStart="10dp"
                         android:background="@drawable/bg_avatar" />
                 </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
+                    android:layout_marginTop="26dp"
                     android:text="想到什么，马上记下"
                     android:textColor="@color/text_main"
-                    android:textSize="21sp"
+                    android:textSize="23sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="5dp"
                     android:text="灵感转瞬即逝，先记下来再说"
                     android:textColor="@color/text_sub"
                     android:textSize="12sp" />
@@ -80,20 +91,20 @@
                 <EditText
                     android:id="@+id/editContent"
                     android:layout_width="match_parent"
-                    android:layout_height="112dp"
-                    android:layout_marginTop="16dp"
+                    android:layout_height="116dp"
+                    android:layout_marginTop="18dp"
                     android:gravity="top"
                     android:hint="写点什么…"
                     android:textColor="@color/text_main"
                     android:textColorHint="@color/text_hint"
                     android:background="@drawable/bg_input_focus"
-                    android:padding="14dp"
-                    android:textSize="14sp" />
+                    android:padding="15dp"
+                    android:textSize="15sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="18dp"
                     android:text="颜色情绪"
                     android:textColor="@color/text_sub"
                     android:textSize="12sp" />
@@ -101,7 +112,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="9dp"
                     android:orientation="horizontal">
 
                     <View android:id="@+id/moodAmber" android:layout_width="30dp" android:layout_height="30dp" android:background="@drawable/bg_mood_amber" />
@@ -114,7 +125,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="18dp"
                     android:text="# 标签"
                     android:textColor="@color/text_sub"
                     android:textSize="12sp" />
@@ -123,7 +134,7 @@
                     android:id="@+id/quickTags"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="9dp"
                     android:orientation="horizontal">
 
                     <TextView android:id="@+id/quickWork" android:layout_width="wrap_content" android:layout_height="30dp" android:gravity="center" android:paddingHorizontal="14dp" android:text="#工作" android:textColor="@color/text_sub" android:textSize="11sp" android:background="@drawable/bg_chip_unselected" android:clickable="true" android:focusable="true" />
@@ -134,7 +145,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="9dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
@@ -170,14 +181,59 @@
                     android:id="@+id/draftTags"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="9dp"
                     android:orientation="horizontal" />
+
+                <!-- 提醒入口 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="提醒"
+                        android:textColor="@color/text_sub"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/btnRemind"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="12dp"
+                        android:gravity="center"
+                        android:text="◷  设置提醒"
+                        android:textColor="@color/teal_deep"
+                        android:textSize="12sp"
+                        android:background="@drawable/bg_chip_unselected"
+                        android:clickable="true"
+                        android:focusable="true" />
+
+                    <TextView
+                        android:id="@+id/btnClearRemind"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="清除"
+                        android:textColor="@color/danger"
+                        android:textSize="11sp"
+                        android:background="@drawable/bg_chip_unselected"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:visibility="gone" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="9dp"
                     android:text=""
                     android:textColor="@color/teal_deep"
                     android:textSize="12sp" />
@@ -185,12 +241,12 @@
                 <TextView
                     android:id="@+id/btnSave"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:text="✓  保存灵感"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:background="@drawable/bg_btn_primary"
                     android:clickable="true"
@@ -199,7 +255,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
+                    android:layout_marginTop="24dp"
                     android:text="刚刚记下的"
                     android:textColor="@color/text_main"
                     android:textSize="13sp"
@@ -209,12 +265,12 @@
                     android:id="@+id/rvRecent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:nestedScrollingEnabled="false" />
             </LinearLayout>
         </ScrollView>
 
-        <!-- ============ 屏2：卡片流时间轴 ============ -->
+        <!-- ============ 屏2：时间轴（顶部日期条 + 左时间列 + 右卡片） ============ -->
         <LinearLayout
             android:id="@+id/pageFlow"
             android:layout_width="match_parent"
@@ -224,34 +280,62 @@
             android:paddingHorizontal="20dp"
             android:paddingTop="18dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="灵感时间轴"
-                android:textColor="@color/text_main"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-            <TextView
-                android:id="@+id/tvCount"
-                android:layout_width="wrap_content"
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="灵感时间轴"
+                    android:textColor="@color/text_main"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="0 条"
+                    android:textColor="@color/teal_deep"
+                    android:textSize="11sp"
+                    android:background="@drawable/bg_chip_unselected" />
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="0 条灵感"
-                android:textColor="@color/text_sub"
-                android:textSize="11sp" />
+                android:layout_marginTop="14dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView android:id="@+id/filterAll" android:layout_width="wrap_content" android:layout_height="48dp" android:gravity="center" android:paddingHorizontal="16dp" android:text="全部" android:textSize="11sp" android:background="@drawable/bg_tab_active" android:textColor="#FFFFFF" android:clickable="true" android:focusable="true" />
+                    <TextView android:id="@+id/filterToday" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="8dp" android:gravity="center" android:paddingHorizontal="16dp" android:text="今天" android:textSize="11sp" android:background="@drawable/bg_chip_unselected" android:textColor="@color/text_sub" android:clickable="true" android:focusable="true" />
+                    <TextView android:id="@+id/filterWeek" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="8dp" android:gravity="center" android:paddingHorizontal="16dp" android:text="近 7 天" android:textSize="11sp" android:background="@drawable/bg_chip_unselected" android:textColor="@color/text_sub" android:clickable="true" android:focusable="true" />
+                    <TextView android:id="@+id/filterRemind" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="8dp" android:gravity="center" android:paddingHorizontal="16dp" android:text="有提醒" android:textSize="11sp" android:background="@drawable/bg_chip_unselected" android:textColor="@color/text_sub" android:clickable="true" android:focusable="true" />
+                </LinearLayout>
+            </HorizontalScrollView>
 
             <EditText
                 android:id="@+id/editSearch"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="40dp"
                 android:layout_marginTop="12dp"
                 android:hint="搜索灵感或标签"
                 android:textColor="@color/text_main"
                 android:textColorHint="@color/text_hint"
                 android:background="@drawable/bg_input"
                 android:paddingHorizontal="14dp"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:singleLine="true" />
 
             <androidx.recyclerview.widget.RecyclerView
@@ -259,7 +343,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="12dp"
                 android:clipToPadding="false"
                 android:paddingBottom="12dp" />
         </LinearLayout>
@@ -285,22 +369,22 @@
                     android:layout_height="wrap_content"
                     android:text="智能整理箱"
                     android:textColor="@color/text_main"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:text="每日回顾"
-                    android:textColor="@color/text_main"
                     android:textSize="19sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="20dp"
+                    android:text="每日回顾"
+                    android:textColor="@color/text_main"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:text="唤醒一条沉睡的旧灵感"
                     android:textColor="@color/text_sub"
                     android:textSize="12sp" />
@@ -308,7 +392,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="16dp"
                     android:orientation="vertical"
                     android:gravity="center_horizontal"
                     android:padding="22dp"
@@ -319,7 +403,6 @@
                         android:layout_height="36dp"
                         android:background="@drawable/bg_wander_icon"
                         android:gravity="center">
-
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -369,20 +452,18 @@
                     android:id="@+id/suggestTags"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="9dp"
                     android:orientation="horizontal" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="20dp"
                     android:gravity="center"
                     android:orientation="horizontal">
 
                     <TextView android:id="@+id/btnPrevWander" android:layout_width="40dp" android:layout_height="40dp" android:gravity="center" android:text="‹" android:textColor="@color/text_sub" android:textSize="18sp" android:background="@drawable/bg_circle_outline" android:clickable="true" android:focusable="true" />
-
                     <TextView android:id="@+id/btnWander" android:layout_width="54dp" android:layout_height="54dp" android:layout_marginHorizontal="20dp" android:gravity="center" android:text="✦" android:textColor="#FFFFFF" android:textSize="20sp" android:background="@drawable/bg_fab" android:clickable="true" android:focusable="true" />
-
                     <TextView android:id="@+id/btnNextWander" android:layout_width="40dp" android:layout_height="40dp" android:gravity="center" android:text="›" android:textColor="@color/text_sub" android:textSize="18sp" android:background="@drawable/bg_circle_outline" android:clickable="true" android:focusable="true" />
                 </LinearLayout>
 
@@ -412,87 +493,98 @@
         </ScrollView>
     </FrameLayout>
 
-    <!-- ============ 底部青绿胶囊导航（自适应：三等分同坐标系，加号严格居中） ============ -->
-    <RelativeLayout
+    <!-- 底部导航：三格完全同构，图标+文字垂直居中，激活项换深色胶囊，绝无凸起错位 -->
+    <LinearLayout
+        android:id="@+id/navBar"
         android:layout_width="match_parent"
-        android:layout_height="74dp"
-        android:background="@color/bg_page"
-        android:clipChildren="false"
-        android:clipToPadding="false">
+        android:layout_height="64dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="10dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_nav">
 
-        <!-- 胶囊本体：三格等分，左右图标 + 中间加号槽位共用一套坐标系 -->
         <LinearLayout
-            android:id="@+id/navBar"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_centerVertical="true"
-            android:layout_marginHorizontal="16dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:clipChildren="false"
-            android:background="@drawable/bg_nav">
+            android:id="@+id/tabCapture"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="@drawable/bg_tab_active"
+            android:clickable="true"
+            android:focusable="true">
 
-            <!-- 左槽 -->
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1">
+            <TextView
+                android:id="@+id/iconCapture"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="＋"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp" />
 
-                <TextView
-                    android:id="@+id/tabFlow"
-                    android:layout_width="48dp"
-                    android:layout_height="40dp"
-                    android:layout_gravity="center"
-                    android:gravity="center"
-                    android:text="≡"
-                    android:textColor="#FFFFFF"
-                    android:textSize="18sp"
-                    android:clickable="true"
-                    android:focusable="true" />
-            </FrameLayout>
-
-            <!-- 中槽：加号圆在槽内水平居中，仅轻微上凸 -->
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:clipChildren="false">
-
-                <TextView
-                    android:id="@+id/fabAdd"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
-                    android:layout_gravity="top|center_horizontal"
-                    android:layout_marginTop="-9dp"
-                    android:gravity="center"
-                    android:text="+"
-                    android:textColor="#FFFFFF"
-                    android:textSize="25sp"
-                    android:background="@drawable/bg_fab"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:elevation="4dp" />
-            </FrameLayout>
-
-            <!-- 右槽 -->
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1">
-
-                <TextView
-                    android:id="@+id/tabWander"
-                    android:layout_width="48dp"
-                    android:layout_height="40dp"
-                    android:layout_gravity="center"
-                    android:gravity="center"
-                    android:text="✦"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:clickable="true"
-                    android:focusable="true" />
-            </FrameLayout>
+            <TextView
+                android:id="@+id/labelCapture"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="捕捉"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
         </LinearLayout>
-    </RelativeLayout>
+
+        <LinearLayout
+            android:id="@+id/tabFlow"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/iconFlow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="≡"
+                android:textColor="@color/text_sub"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/labelFlow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="时间轴"
+                android:textColor="@color/text_sub"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tabWander"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/iconWander"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="✦"
+                android:textColor="@color/text_sub"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/labelWander"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="整理箱"
+                android:textColor="@color/text_sub"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
 
 </LinearLayout>

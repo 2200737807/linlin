@@ -1,37 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 主色：青绿 -->
-    <color name="teal">#4FB3A8</color>
-    <color name="teal_deep">#2E8F86</color>
-    <color name="teal_light">#E6F5F2</color>
+    <!-- A · 冷调石墨：全屏只有一个强调色（墨蓝），其余为同色阶与中性灰 -->
+    <color name="teal">#1D3AA9</color>
+    <color name="teal_deep">#16307E</color>
+    <color name="teal_light">#EAEFFB</color>
 
-    <!-- 强调色：橙黄 -->
-    <color name="amber">#F5A623</color>
-    <color name="amber_deep">#DB9316</color>
-    <color name="amber_light">#FFF4E2</color>
+    <color name="amber">#1D3AA9</color>
+    <color name="amber_deep">#16307E</color>
+    <color name="amber_light">#EEF2FB</color>
 
-    <!-- 情绪色板：琥珀 / 青绿 / 紫 / 粉 / 薄荷 -->
-    <color name="mood_amber">#F5A623</color>
-    <color name="mood_teal">#4FB3A8</color>
-    <color name="mood_purple">#9B8AF0</color>
-    <color name="mood_pink">#FF9FB8</color>
-    <color name="mint">#5BCFA6</color>
+    <!-- 情绪色统一收进墨蓝色阶，五档由深到浅 -->
+    <color name="mood_amber">#1D3AA9</color>
+    <color name="mood_teal">#3F5BB5</color>
+    <color name="mood_purple">#6C85C9</color>
+    <color name="mood_pink">#96ABD9</color>
+    <color name="mint">#C3D0E8</color>
 
-    <!-- 背景与文字 -->
-    <color name="bg_page">#F7F8F7</color>
-    <color name="bg_warm">#FFF8EF</color>
+    <!-- 背景 / 文字 / 分隔线 -->
+    <color name="bg_page">#F6F7FA</color>
+    <color name="bg_warm">#EEF1F8</color>
     <color name="card">#FFFFFF</color>
-    <color name="text_main">#2F3A38</color>
-    <color name="text_sub">#85908E</color>
-    <color name="text_hint">#B3BCBA</color>
-    <color name="divider">#EEF1F0</color>
+    <color name="text_main">#292628</color>
+    <color name="text_sub">#8590A0</color>
+    <color name="text_hint">#A5A8AD</color>
+    <color name="divider">#E4E8F0</color>
+    <color name="line">#E4E8F0</color>
+    <color name="danger">#C0504D</color>
 
-    <!-- 兼容旧引用（避免资源引用断裂） -->
-    <color name="purple">#9B8AF0</color>
-    <color name="purple_deep">#7A6AE0</color>
-    <color name="purple_light">#F3EDFF</color>
-    <color name="pink">#FF9FB8</color>
-    <color name="peach">#FFA862</color>
-    <color name="accent">#4FB3A8</color>
-    <color name="accent_dark">#2E8F86</color>
+    <!-- 兼容旧引用，统一映射到同一色阶，避免资源断裂 -->
+    <color name="purple">#6C85C9</color>
+    <color name="purple_deep">#3F5BB5</color>
+    <color name="purple_light">#EEF2FB</color>
+    <color name="pink">#96ABD9</color>
+    <color name="peach">#6C85C9</color>
+    <color name="accent">#1D3AA9</color>
+    <color name="accent_dark">#16307E</color>
 </resources>
