@@ -2,9 +2,10 @@ package com.huinian.ideacapture.data
 
 /**
  * 灵感数据结构
- * 字段为后续云端同步预留：updatedAt / deleted(软删除) / version(乐观锁) / dirty(同步队列)
- * v2 新增 mood(情绪色) / archived(归档)：均带默认值，旧存档升级后自动兼容。
- * v3 新增 remindAt(提醒时间戳，0=不提醒)：同样带默认值，旧档原样保留。
+ * 云同步预留：updatedAt / deleted(软删除) / version(乐观锁) / dirty(同步队列)
+ * v2 新增 mood / archived；v3 新增 remindAt；v4 新增 properties / snippet /
+ * clientUpdatedAt / parentId / outboxState，对齐 Memos 的 Memo 实体范式。
+ * 所有新增列均带默认值，旧档升级后原样保留，绝不重建表。
  */
 data class Idea(
     val id: String,
@@ -17,9 +18,14 @@ data class Idea(
     val deleted: Boolean,
     val version: Int,
     val dirty: Boolean,
-    val mood: String = "amber",     // 五档同色阶：amber / teal / purple / pink / mint
+    val mood: String = "amber",     // 数据库保留，UI 层已停用
     val archived: Boolean = false,
-    val remindAt: Long = 0L,        // 0 = 不提醒；>0 = 提醒时间戳（毫秒）
+    val remindAt: Long = 0L,        // 条目级提醒；0 = 不提醒
+    val properties: String = "{}",  // 派生属性 JSON（has_link / has_task_list / title 等）
+    val snippet: String = "",       // 派生摘要
+    val clientUpdatedAt: Long = 0L, // 同步冲突判定，对齐 Memos update_time
+    val parentId: String = "",      // 预留条目关联
+    val outboxState: Int = 0,       // 0=已同步 1=待发送 2=冲突，语义化 dirty
 ) {
     companion object {
         fun create(
@@ -44,6 +50,10 @@ data class Idea(
                 mood = mood,
                 archived = false,
                 remindAt = remindAt,
+                properties = MarkdownParser.deriveProperties(content),
+                snippet = MarkdownParser.snippet(content),
+                clientUpdatedAt = now,
+                outboxState = 1,
             )
         }
     }

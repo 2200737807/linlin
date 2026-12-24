@@ -4,10 +4,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="10dp"
     android:gravity="top">
 
-    <!-- 左列：参考图的时间轴——时刻 + 日期 + 情绪圆点 -->
     <LinearLayout
         android:layout_width="50dp"
         android:layout_height="wrap_content"
@@ -35,12 +34,11 @@
             android:id="@+id/timelineDot"
             android:layout_width="8dp"
             android:layout_height="8dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:layout_marginEnd="1dp"
-            android:background="@drawable/bg_mood_amber" />
+            android:background="@drawable/bg_timeline_dot" />
     </LinearLayout>
 
-    <!-- 右列：卡片 -->
     <LinearLayout
         android:id="@+id/cardBody"
         android:layout_width="0dp"
@@ -49,54 +47,28 @@
         android:layout_marginStart="12dp"
         android:orientation="vertical"
         android:padding="14dp"
-        android:background="@drawable/bg_card_stroke_amber">
+        android:background="@drawable/bg_card"
+        android:clickable="true"
+        android:focusable="true">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/tvPin"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="置顶"
-                android:textColor="@color/teal_deep"
-                android:textSize="10sp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/tvRemind"
-                android:layout_width="wrap_content"
-                android:layout_height="20dp"
-                android:layout_marginStart="8dp"
-                android:gravity="center"
-                android:paddingHorizontal="8dp"
-                android:textColor="@color/teal_deep"
-                android:textSize="10sp"
-                android:background="@drawable/bg_remind_chip"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/tvSource"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:textColor="@color/text_hint"
-                android:textSize="10sp"
-                android:visibility="gone" />
-        </LinearLayout>
+            android:textColor="@color/text_main"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:textColor="@color/text_main"
-            android:textSize="13sp"
-            android:lineSpacingExtra="3dp"
-            android:maxLines="4"
+            android:textSize="15sp"
+            android:lineSpacingExtra="4dp"
+            android:maxLines="8"
             android:ellipsize="end" />
 
         <TextView
@@ -104,20 +76,63 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:textColor="@color/teal_deep"
+            android:textColor="@color/accent"
             android:textSize="11sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvPin"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:gravity="center"
+                android:paddingHorizontal="8dp"
+                android:text="置顶"
+                android:textColor="@color/accent"
+                android:textSize="10sp"
+                android:background="@drawable/bg_chip_selected"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvTodoCount"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:gravity="center"
+                android:paddingHorizontal="8dp"
+                android:textColor="@color/text_main"
+                android:textSize="10sp"
+                android:background="@drawable/bg_jade_chip"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvRemind"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:layout_marginStart="6dp"
+                android:gravity="center"
+                android:paddingHorizontal="8dp"
+                android:textColor="@color/remind"
+                android:textSize="10sp"
+                android:background="@drawable/bg_remind_chip"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/btnPin"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="☆ 置顶"
+                android:text="置顶"
                 android:textColor="@color/text_sub"
                 android:textSize="11sp"
                 android:paddingVertical="2dp"
@@ -128,8 +143,20 @@
                 android:id="@+id/btnEdit"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="18dp"
-                android:text="✎ 编辑"
+                android:layout_marginStart="16dp"
+                android:text="编辑"
+                android:textColor="@color/text_sub"
+                android:textSize="11sp"
+                android:paddingVertical="2dp"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <TextView
+                android:id="@+id/btnArchive"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="归档"
                 android:textColor="@color/text_sub"
                 android:textSize="11sp"
                 android:paddingVertical="2dp"
@@ -140,8 +167,8 @@
                 android:id="@+id/btnDelete"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="18dp"
-                android:text="× 删除"
+                android:layout_marginStart="16dp"
+                android:text="删除"
                 android:textColor="@color/danger"
                 android:textSize="11sp"
                 android:paddingVertical="2dp"

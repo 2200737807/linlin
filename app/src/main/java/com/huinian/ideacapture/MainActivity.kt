@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -27,6 +28,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.huinian.ideacapture.data.Idea
 import com.huinian.ideacapture.data.IdeaStore
+import com.huinian.ideacapture.data.MarkdownParser
+import com.huinian.ideacapture.data.TodoItem
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -36,119 +39,754 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var store: IdeaStore
     private lateinit var adapter: IdeaAdapter
-    private lateinit var recentAdapter: IdeaAdapter
-    private lateinit var editContent: EditText
-    private lateinit var editTag: EditText
-    private lateinit var editSearch: EditText
-    private lateinit var tvStatus: TextView
-    private lateinit var tvCount: TextView
-    private lateinit var tvToday: TextView
-    private lateinit var btnRemind: TextView
-    private lateinit var btnClearRemind: TextView
-    private lateinit var rv: RecyclerView
+    private lateinit var calendarAdapter: IdeaAdapter
+    private lateinit var todoAdapter: TodoAdapter
+    private lateinit var remindAdapter: TodoAdapter
 
-    private lateinit var pageCapture: View
-    private lateinit var pageFlow: View
-    private lateinit var pageWander: View
+    private lateinit var editContent: EditText
+    private lateinit var editSearch: EditText
+    private lateinit var tvToday: TextView
+    private lateinit var tvDraftStatus: TextView
+    private lateinit var tvCalendarMonth: TextView
+    private lateinit var tvCalendarDay: TextView
+    private lateinit var calendarGrid: LinearLayout
+    private lateinit var tagCloud: LinearLayout
+    private lateinit var tvWanderContent: TextView
+    private lateinit var tvStatus: TextView
+    private lateinit var btnEditorRemind: TextView
+    private lateinit var btnClearRemind: TextView
+    private lateinit var btnSave: TextView
+
+    private lateinit var pageTimeline: View
+    private lateinit var pageCalendar: View
+    private lateinit var pageOrganize: View
 
     private var allIdeas: List<Idea> = emptyList()
-    private var draftTags: MutableList<String> = mutableListOf()
-    private var editingId: String? = null
-    private var selectedMood = "amber"
-    private var currentTab = "capture"
+    private var currentTab = "timeline"
     private var currentFilter = "all"
-    private var awakenedToday = 0
+    private var activeTag: String? = null
+    private var editingId: String? = null
     private var draftRemindAt: Long = 0L
 
-    private val moodViews: MutableMap<String, View> = mutableMapOf()
-    private val moodColors = mapOf(
-        "amber" to R.color.mood_amber,
-        "teal" to R.color.mood_teal,
-        "purple" to R.color.mood_purple,
-        "pink" to R.color.mood_pink,
-        "mint" to R.color.mint,
-    )
-    private val moodDrawables = mapOf(
-        "amber" to R.drawable.bg_mood_amber,
-        "teal" to R.drawable.bg_mood_teal,
-        "purple" to R.drawable.bg_mood_purple,
-        "pink" to R.drawable.bg_mood_pink,
-        "mint" to R.drawable.bg_mood_mint,
-    )
-    private val moodStrokeDrawables = mapOf(
-        "amber" to R.drawable.bg_card_stroke_amber,
-        "teal" to R.drawable.bg_card_stroke_teal,
-        "purple" to R.drawable.bg_card_stroke_purple,
-        "pink" to R.drawable.bg_card_stroke_pink,
-        "mint" to R.drawable.bg_card_stroke_mint,
-    )
+    private var calYear = Calendar.getInstance().get(Calendar.YEAR)
+    private var calMonth = Calendar.getInstance().get(Calendar.MONTH)
+    private var selectedDayMillis: Long = 0L
+
+    private var archivedPool: List<Idea> = emptyList()
+    private var archivedIndex = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         store = IdeaStore(this)
-        editContent = findViewById(R.id.editContent)
-        editTag = findViewById(R.id.editTag)
-        editSearch = findViewById(R.id.editSearch)
-        tvStatus = findViewById(R.id.tvStatus)
-        tvCount = findViewById(R.id.tvCount)
-        tvToday = findViewById(R.id.tvToday)
-        btnRemind = findViewById(R.id.btnRemind)
-        btnClearRemind = findViewById(R.id.btnClearRemind)
-        rv = findViewById(R.id.rv)
-
-        pageCapture = findViewById(R.id.pageCapture)
-        pageFlow = findViewById(R.id.pageFlow)
-        pageWander = findViewById(R.id.pageWander)
-
-        moodViews["amber"] = findViewById(R.id.moodAmber)
-        moodViews["teal"] = findViewById(R.id.moodTeal)
-        moodViews["purple"] = findViewById(R.id.moodPurple)
-        moodViews["pink"] = findViewById(R.id.moodPink)
-        moodViews["mint"] = findViewById(R.id.moodMint)
-
-        adapter = IdeaAdapter(
-            onPin = { idea -> togglePin(idea) },
-            onEdit = { idea -> startEdit(idea) },
-            onDelete = { idea -> confirmDelete(idea) },
-            onRemind = { idea -> editReminder(idea) },
-            moodColors = moodColors,
-            moodStrokeDrawables = moodStrokeDrawables,
-            moodDotDrawables = moodDrawables,
-        )
-        rv.layoutManager = LinearLayoutManager(this)
-        rv.adapter = adapter
-
-        recentAdapter = IdeaAdapter(
-            onPin = { idea -> togglePin(idea) },
-            onEdit = { idea -> startEdit(idea) },
-            onDelete = { idea -> confirmDelete(idea) },
-            onRemind = { idea -> editReminder(idea) },
-            moodColors = moodColors,
-            moodStrokeDrawables = moodStrokeDrawables,
-            moodDotDrawables = moodDrawables,
-        )
-        findViewById<RecyclerView>(R.id.rvRecent).apply {
-            layoutManager = LinearLayoutManager(this@MainActivity)
-            adapter = recentAdapter
-        }
-
-        setupTagInput()
-        setupSearch()
-        setupButtons()
+        bindViews()
+        setupAdapters()
+        setupEditor()
         setupNavigation()
         setupFilters()
-        setupMoods()
-        setupQuickTags()
-        setupReminder()
-        buildRhythmBar()
+        setupSearch()
+        setupCalendarControls()
+        setupOrganizeControls()
 
-        tvToday.text = SimpleDateFormat("M月d日 E", Locale.getDefault()).format(Date())
+        tvToday.text = SimpleDateFormat("M月d日", Locale.getDefault()).format(Date())
+        selectedDayMillis = startOfDay(System.currentTimeMillis())
 
+        restoreDraft()
         refresh()
-        showPage("capture")
+        showPage("timeline")
         requestNotificationPermission()
+        handleNotificationOpen(intent)
+    }
+
+    private fun bindViews() {
+        editContent = findViewById(R.id.editContent)
+        editSearch = findViewById(R.id.editSearch)
+        tvToday = findViewById(R.id.tvToday)
+        tvDraftStatus = findViewById(R.id.tvDraftStatus)
+        tvCalendarMonth = findViewById(R.id.tvCalendarMonth)
+        tvCalendarDay = findViewById(R.id.tvCalendarDay)
+        calendarGrid = findViewById(R.id.calendarGrid)
+        tagCloud = findViewById(R.id.tagCloud)
+        tvWanderContent = findViewById(R.id.tvWanderContent)
+        tvStatus = findViewById(R.id.tvStatus)
+        btnEditorRemind = findViewById(R.id.btnEditorRemind)
+        btnClearRemind = findViewById(R.id.btnClearRemind)
+        btnSave = findViewById(R.id.btnSave)
+        pageTimeline = findViewById(R.id.pageTimeline)
+        pageCalendar = findViewById(R.id.pageCalendar)
+        pageOrganize = findViewById(R.id.pageOrganize)
+    }
+
+    private fun setupAdapters() {
+        adapter = IdeaAdapter(
+            onEdit = { loadIdeaIntoEditor(it) },
+            onPin = { togglePin(it) },
+            onArchive = { archiveIdea(it) },
+            onDelete = { confirmDelete(it) },
+            onRemind = { loadIdeaIntoEditor(it) },
+            store = store,
+        )
+        calendarAdapter = IdeaAdapter(
+            onEdit = { loadIdeaIntoEditor(it) },
+            onPin = { togglePin(it) },
+            onArchive = { archiveIdea(it) },
+            onDelete = { confirmDelete(it) },
+            onRemind = { loadIdeaIntoEditor(it) },
+            store = store,
+        )
+        findViewById<RecyclerView>(R.id.rvTimeline).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            this.adapter = this@MainActivity.adapter
+        }
+        findViewById<RecyclerView>(R.id.rvCalendar).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            this.adapter = this@MainActivity.calendarAdapter
+        }
+
+        todoAdapter = TodoAdapter(
+            onToggle = { toggleTodo(it) },
+            onRemind = { setTodoReminder(it) },
+            onOpen = { openTodoSource(it) },
+        )
+        remindAdapter = TodoAdapter(
+            onToggle = { toggleTodo(it) },
+            onRemind = { setTodoReminder(it) },
+            onOpen = { openTodoSource(it) },
+        )
+        findViewById<RecyclerView>(R.id.rvTodos).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            this.adapter = this@MainActivity.todoAdapter
+        }
+        findViewById<RecyclerView>(R.id.rvReminders).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            this.adapter = this@MainActivity.remindAdapter
+        }
+    }
+
+    // ---------- 草稿自动保存与恢复 ----------
+    private fun prefs() = getSharedPreferences("lzz_draft", MODE_PRIVATE)
+
+    private fun saveDraft() {
+        prefs().edit()
+            .putString("content", editContent.text.toString())
+            .putString("editingId", editingId)
+            .putLong("remindAt", draftRemindAt)
+            .apply()
+    }
+
+    private fun restoreDraft() {
+        val text = prefs().getString("content", "").orEmpty()
+        if (text.isNotEmpty()) {
+            editContent.setText(text)
+            editContent.setSelection(text.length)
+            editingId = prefs().getString("editingId", null)
+            draftRemindAt = prefs().getLong("remindAt", 0L)
+            updateRemindUI()
+            tvDraftStatus.text = "已恢复未写完的草稿"
+            tvDraftStatus.visibility = View.VISIBLE
+        }
+    }
+
+    private fun clearDraft() {
+        prefs().edit().clear().apply()
+        tvDraftStatus.visibility = View.GONE
+    }
+
+    private fun setupEditor() {
+        editContent.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) = saveDraft()
+        })
+        btnSave.setOnClickListener { save(it) }
+        pressFeedback(btnSave)
+        findViewById<TextView>(R.id.btnQuickTag).setOnClickListener {
+            insertAtCursor("#")
+            bounce(it)
+        }
+        btnEditorRemind.setOnClickListener { showRemindPicker { setDraftRemind(it) } }
+        btnClearRemind.setOnClickListener {
+            draftRemindAt = 0L
+            updateRemindUI()
+            saveDraft()
+        }
+        pressFeedback(btnEditorRemind)
+        updateRemindUI()
+    }
+
+    private fun insertAtCursor(text: String) {
+        val pos = editContent.selectionStart
+        editContent.text.insert(pos, text)
+        editContent.setSelection(pos + text.length)
+        editContent.requestFocus()
+    }
+
+    private fun updateRemindUI() {
+        if (draftRemindAt == 0L) {
+            btnEditorRemind.text = "设提醒"
+            btnClearRemind.visibility = View.GONE
+        } else {
+            btnEditorRemind.text = remindLabel(draftRemindAt)
+            btnClearRemind.visibility = View.VISIBLE
+        }
+    }
+
+    private fun setDraftRemind(ts: Long) {
+        draftRemindAt = ts
+        updateRemindUI()
+        saveDraft()
+        bounce(btnEditorRemind)
+    }
+
+    private fun showRemindPicker(onPicked: (Long) -> Unit) {
+        val items = arrayOf("1 小时后", "今晚 21:00", "明天 09:00", "自定义时间…")
+        AlertDialog.Builder(this)
+            .setTitle("设置提醒")
+            .setItems(items) { _, which ->
+                val cal = Calendar.getInstance()
+                when (which) {
+                    0 -> { cal.add(Calendar.HOUR_OF_DAY, 1); onPicked(cal.timeInMillis) }
+                    1 -> {
+                        cal.set(Calendar.HOUR_OF_DAY, 21)
+                        cal.set(Calendar.MINUTE, 0)
+                        cal.set(Calendar.SECOND, 0)
+                        if (cal.timeInMillis <= System.currentTimeMillis()) cal.add(Calendar.DAY_OF_YEAR, 1)
+                        onPicked(cal.timeInMillis)
+                    }
+                    2 -> {
+                        cal.add(Calendar.DAY_OF_YEAR, 1)
+                        cal.set(Calendar.HOUR_OF_DAY, 9)
+                        cal.set(Calendar.MINUTE, 0)
+                        cal.set(Calendar.SECOND, 0)
+                        onPicked(cal.timeInMillis)
+                    }
+                    3 -> showCustomDateTime(onPicked)
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showCustomDateTime(onPicked: (Long) -> Unit) {
+        val now = Calendar.getInstance()
+        DatePickerDialog(
+            this,
+            { _, year, month, day ->
+                TimePickerDialog(
+                    this,
+                    { _, hour, minute ->
+                        val cal = Calendar.getInstance().apply {
+                            set(year, month, day, hour, minute, 0)
+                            set(Calendar.MILLISECOND, 0)
+                        }
+                        if (cal.timeInMillis <= System.currentTimeMillis()) {
+                            Toast.makeText(this@MainActivity, "请选未来的时间", Toast.LENGTH_SHORT).show()
+                        } else {
+                            onPicked(cal.timeInMillis)
+                        }
+                    },
+                    now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true
+                ).show()
+            },
+            now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)
+        ).show()
+    }
+
+    private fun save(button: View) {
+        val content = editContent.text.toString().trim()
+        if (content.isEmpty()) {
+            showStatus("先写点什么吧")
+            return
+        }
+        val now = System.currentTimeMillis()
+        val derivedTags = MarkdownParser.parseTags(content)
+        val oldManualTags = if (editingId != null) {
+            allIdeas.firstOrNull { it.id == editingId }?.tags?.filter { it !in derivedTags } ?: emptyList()
+        } else emptyList()
+        val mergedTags = (oldManualTags + derivedTags).distinct()
+        val props = MarkdownParser.deriveProperties(content)
+        val snippet = MarkdownParser.snippet(content)
+        val remind = draftRemindAt
+
+        if (editingId != null) {
+            val old = allIdeas.firstOrNull { it.id == editingId }
+            if (old != null) {
+                val updated = old.copy(
+                    content = content,
+                    tags = mergedTags,
+                    remindAt = remind,
+                    properties = props,
+                    snippet = snippet,
+                    updatedAt = now,
+                    clientUpdatedAt = now,
+                    version = old.version + 1,
+                    dirty = true,
+                    outboxState = 1,
+                )
+                store.update(updated)
+                syncIdeaReminder(updated)
+            }
+        } else {
+            val created = Idea.create(content, mergedTags, "text", remindAt = remind).copy(
+                properties = props,
+                snippet = snippet,
+            )
+            store.insert(created)
+            syncIdeaReminder(created)
+        }
+
+        bounce(button)
+        resetEditor()
+        clearDraft()
+        refresh()
+        // 保存后留在时间轴流里，编辑器保持就绪
+        showPage("timeline")
+        editContent.post { editContent.requestFocus() }
+        showStatus(if (remind > 0L) "已记下，提醒已设好" else "已记下")
+    }
+
+    private fun resetEditor() {
+        editingId = null
+        editContent.text.clear()
+        draftRemindAt = 0L
+        updateRemindUI()
+        btnSave.text = "记下"
+    }
+
+    private fun loadIdeaIntoEditor(idea: Idea) {
+        editingId = idea.id
+        editContent.setText(idea.content)
+        editContent.setSelection(editContent.text.length)
+        draftRemindAt = idea.remindAt
+        updateRemindUI()
+        btnSave.text = "更新"
+        showPage("timeline")
+        editContent.requestFocus()
+        saveDraft()
+    }
+
+    private fun syncIdeaReminder(idea: Idea) {
+        if (idea.remindAt > System.currentTimeMillis()) {
+            ReminderScheduler.schedule(this, idea)
+        } else {
+            ReminderScheduler.cancel(this, idea.id)
+        }
+    }
+
+    // ---------- 卡片操作 ----------
+    private fun togglePin(idea: Idea) {
+        store.update(idea.copy(
+            pinned = !idea.pinned,
+            updatedAt = System.currentTimeMillis(),
+            clientUpdatedAt = System.currentTimeMillis(),
+            version = idea.version + 1,
+            dirty = true,
+            outboxState = 1,
+        ))
+        refresh()
+    }
+
+    private fun archiveIdea(idea: Idea) {
+        ReminderScheduler.cancel(this, idea.id)
+        store.getTodos(idea.id).forEach { ReminderScheduler.cancelTodo(this, idea.id, it.lineIndex) }
+        store.archive(idea.id, System.currentTimeMillis(), idea.version + 1)
+        if (editingId == idea.id) resetEditor()
+        refresh()
+        showStatus("已归档，去整理页唤醒")
+    }
+
+    private fun confirmDelete(idea: Idea) {
+        AlertDialog.Builder(this)
+            .setTitle("删除灵感")
+            .setMessage("确定删除这条灵感吗？")
+            .setPositiveButton("删除") { _, _ ->
+                ReminderScheduler.cancel(this, idea.id)
+                store.getTodos(idea.id).forEach { ReminderScheduler.cancelTodo(this, idea.id, it.lineIndex) }
+                store.softDelete(idea.id, System.currentTimeMillis(), idea.version + 1)
+                if (editingId == idea.id) resetEditor()
+                refresh()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    // ---------- 待办条目操作 ----------
+    private fun toggleTodo(todo: TodoItem) {
+        if (todo.lineIndex < 0) return
+        val idea = store.getById(todo.memoId) ?: return
+        val newContent = MarkdownParser.toggleTodoLine(idea.content, todo.lineIndex)
+        if (newContent == idea.content) return
+        val now = System.currentTimeMillis()
+        val derived = MarkdownParser.parseTags(newContent)
+        val updated = idea.copy(
+            content = newContent,
+            tags = (idea.tags.filter { it !in derived } + derived).distinct(),
+            properties = MarkdownParser.deriveProperties(newContent),
+            snippet = MarkdownParser.snippet(newContent),
+            updatedAt = now,
+            clientUpdatedAt = now,
+            version = idea.version + 1,
+            dirty = true,
+            outboxState = 1,
+        )
+        store.update(updated)
+        if (!todo.done) {
+            store.updateTodoRemindAt(todo.memoId, todo.lineIndex, 0L)
+            ReminderScheduler.cancelTodo(this, todo.memoId, todo.lineIndex)
+        }
+        refresh()
+    }
+
+    private fun setTodoReminder(todo: TodoItem) {
+        if (todo.lineIndex < 0) {
+            val idea = store.getById(todo.memoId) ?: return
+            loadIdeaIntoEditor(idea)
+            return
+        }
+        showRemindPicker { ts ->
+            store.updateTodoRemindAt(todo.memoId, todo.lineIndex, ts)
+            if (ts > System.currentTimeMillis()) {
+                ReminderScheduler.scheduleTodo(this, todo.copy(remindAt = ts))
+            } else {
+                ReminderScheduler.cancelTodo(this, todo.memoId, todo.lineIndex)
+            }
+            refresh()
+            showStatus(if (ts > 0L) "待办提醒已设好" else "已清除待办提醒")
+        }
+    }
+
+    private fun openTodoSource(todo: TodoItem) {
+        val idea = store.getById(todo.memoId) ?: return
+        loadIdeaIntoEditor(idea)
+    }
+
+    // ---------- 导航与筛选 ----------
+    private fun showPage(tab: String) {
+        currentTab = tab
+        pageTimeline.visibility = if (tab == "timeline") View.VISIBLE else View.GONE
+        pageCalendar.visibility = if (tab == "calendar") View.VISIBLE else View.GONE
+        pageOrganize.visibility = if (tab == "organize") View.VISIBLE else View.GONE
+        updateTabStyles()
+        when (tab) {
+            "calendar" -> { renderCalendar(); fadeIn(pageCalendar) }
+            "organize" -> { renderOrganize(); fadeIn(pageOrganize) }
+            else -> fadeIn(pageTimeline)
+        }
+    }
+
+    /** 三个 tab 完全同构：激活项换胶囊背景 + 白字，结构一致，杜绝对齐跑偏 */
+    private fun updateTabStyles() {
+        val white = ContextCompat.getColor(this, android.R.color.white)
+        val gray = ContextCompat.getColor(this, R.color.text_sub)
+        val tabs = listOf(
+            Triple("timeline", R.id.tabTimeline, Pair(R.id.iconTimeline, R.id.labelTimeline)),
+            Triple("calendar", R.id.tabCalendar, Pair(R.id.iconCalendar, R.id.labelCalendar)),
+            Triple("organize", R.id.tabOrganize, Pair(R.id.iconOrganize, R.id.labelOrganize)),
+        )
+        tabs.forEach { (key, tabId, childIds) ->
+            val active = key == currentTab
+            findViewById<View>(tabId).background = ContextCompat.getDrawable(
+                this, if (active) R.drawable.bg_tab_active else R.drawable.bg_tab_inactive
+            )
+            findViewById<TextView>(childIds.first).setTextColor(if (active) white else gray)
+            findViewById<TextView>(childIds.second).setTextColor(if (active) white else gray)
+        }
+    }
+
+    private fun setupNavigation() {
+        findViewById<View>(R.id.tabTimeline).setOnClickListener {
+            showPage("timeline")
+            bounce(it)
+        }
+        findViewById<View>(R.id.tabCalendar).setOnClickListener {
+            showPage("calendar")
+            bounce(it)
+        }
+        findViewById<View>(R.id.tabOrganize).setOnClickListener {
+            showPage("organize")
+            bounce(it)
+        }
+    }
+
+    private fun setupFilters() {
+        val ids = mapOf(
+            "all" to R.id.filterAll,
+            "today" to R.id.filterToday,
+            "week" to R.id.filterWeek,
+            "remind" to R.id.filterRemind,
+        )
+        ids.forEach { (key, id) ->
+            findViewById<View>(id).setOnClickListener {
+                currentFilter = key
+                activeTag = null
+                updateFilterStyles()
+                applyFilter()
+                bounce(it)
+            }
+        }
+        updateFilterStyles()
+    }
+
+    private fun updateFilterStyles() {
+        val ids = mapOf(
+            "all" to R.id.filterAll,
+            "today" to R.id.filterToday,
+            "week" to R.id.filterWeek,
+            "remind" to R.id.filterRemind,
+        )
+        val white = ContextCompat.getColor(this, android.R.color.white)
+        val gray = ContextCompat.getColor(this, R.color.text_sub)
+        ids.forEach { (key, id) ->
+            val tv = findViewById<TextView>(id)
+            val active = key == currentFilter
+            tv.background = ContextCompat.getDrawable(
+                this, if (active) R.drawable.bg_tab_active else R.drawable.bg_chip_unselected
+            )
+            tv.setTextColor(if (active) white else gray)
+        }
+    }
+
+    private fun setupSearch() {
+        editSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) = applyFilter()
+        })
+    }
+
+    // ---------- 日历 ----------
+    private fun setupCalendarControls() {
+        findViewById<View>(R.id.btnPrevMonth).setOnClickListener {
+            calMonth -= 1
+            if (calMonth < 0) { calMonth = 11; calYear -= 1 }
+            selectedDayMillis = startOfDay(Calendar.getInstance().apply { set(calYear, calMonth, 1) }.timeInMillis)
+            renderCalendar()
+            bounce(it)
+        }
+        findViewById<View>(R.id.btnNextMonth).setOnClickListener {
+            calMonth += 1
+            if (calMonth > 11) { calMonth = 0; calYear += 1 }
+            selectedDayMillis = startOfDay(Calendar.getInstance().apply { set(calYear, calMonth, 1) }.timeInMillis)
+            renderCalendar()
+            bounce(it)
+        }
+    }
+
+    private fun renderCalendar() {
+        tvCalendarMonth.text = "${calYear}年${calMonth + 1}月"
+        calendarGrid.removeAllViews()
+        val first = Calendar.getInstance().apply {
+            set(calYear, calMonth, 1, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val offset = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val daysInMonth = first.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val marked = allIdeas.map { startOfDay(it.createdAt) }.toSet()
+        val selected = startOfDay(selectedDayMillis)
+        val totalCells = ((offset + daysInMonth + 6) / 7) * 7
+        val white = ContextCompat.getColor(this, android.R.color.white)
+        val accent = ContextCompat.getColor(this, R.color.accent)
+        val main = ContextCompat.getColor(this, R.color.text_main)
+        val cellSize = dp(40)
+
+        for (row in 0 until totalCells / 7) {
+            val rowLayout = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cellSize)
+                weightSum = 7f
+            }
+            for (col in 0 until 7) {
+                val idx = row * 7 + col
+                val dayNum = idx - offset + 1
+                val cell = TextView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, cellSize, 1f)
+                    gravity = Gravity.CENTER
+                    textSize = 12f
+                }
+                if (dayNum in 1..daysInMonth) {
+                    val millis = Calendar.getInstance().apply {
+                        set(calYear, calMonth, dayNum, 0, 0, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+                    cell.text = dayNum.toString()
+                    when {
+                        millis == selected -> {
+                            cell.background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_calendar_selected)
+                            cell.setTextColor(white)
+                        }
+                        millis in marked -> {
+                            cell.background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_calendar_marked)
+                            cell.setTextColor(accent)
+                        }
+                        else -> cell.setTextColor(main)
+                    }
+                    cell.setOnClickListener {
+                        selectedDayMillis = millis
+                        renderCalendar()
+                        bounce(cell, 0.8f)
+                    }
+                }
+                rowLayout.addView(cell)
+            }
+            calendarGrid.addView(rowLayout)
+        }
+        renderCalendarDay()
+    }
+
+    private fun renderCalendarDay() {
+        val items = allIdeas.filter { isSameDay(it.createdAt, selectedDayMillis) }
+        val dateText = SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(selectedDayMillis))
+        tvCalendarDay.text = "$dateText · ${items.size} 条"
+        calendarAdapter.submit(items)
+    }
+
+    // ---------- 整理 ----------
+    private fun setupOrganizeControls() {
+        findViewById<View>(R.id.btnPrevWander).setOnClickListener {
+            if (archivedPool.isNotEmpty()) {
+                archivedIndex = (archivedIndex - 1 + archivedPool.size) % archivedPool.size
+                renderArchived()
+                bounce(it)
+            }
+        }
+        findViewById<View>(R.id.btnNextWander).setOnClickListener {
+            if (archivedPool.isNotEmpty()) {
+                archivedIndex = (archivedIndex + 1) % archivedPool.size
+                renderArchived()
+                bounce(it)
+            }
+        }
+        findViewById<View>(R.id.btnUnarchive).setOnClickListener {
+            if (archivedPool.isEmpty()) {
+                showStatus("没有可唤醒的灵感")
+                return@setOnClickListener
+            }
+            val idea = archivedPool[archivedIndex]
+            store.unarchive(idea.id, System.currentTimeMillis(), idea.version + 1)
+            archivedPool = archivedPool.filter { it.id != idea.id }
+            archivedIndex = 0
+            refresh()
+            renderArchived()
+            showStatus("已放回时间轴")
+            bounce(it)
+        }
+    }
+
+    private fun renderOrganize() {
+        renderTagCloud()
+        val todos = store.getAllTodos()
+        todoAdapter.submit(todos.filter { !it.done })
+        val now = System.currentTimeMillis()
+        val ideaReminders = allIdeas.filter { it.remindAt > now }.map {
+            TodoItem(
+                memoId = it.id,
+                lineIndex = -1,
+                text = it.snippet.ifEmpty { it.content.take(60) },
+                remindAt = it.remindAt,
+            )
+        }
+        val todoReminders = todos.filter { it.remindAt > now && !it.done }
+        remindAdapter.submit((ideaReminders + todoReminders).sortedBy { it.remindAt })
+        archivedPool = store.getArchived()
+        if (archivedIndex >= archivedPool.size) archivedIndex = 0
+        renderArchived()
+    }
+
+    private fun renderTagCloud() {
+        tagCloud.removeAllViews()
+        val counts = LinkedHashMap<String, Int>()
+        allIdeas.forEach { idea ->
+            val tags = (idea.tags + MarkdownParser.parseTags(idea.content)).distinct()
+            tags.forEach { counts[it] = (counts[it] ?: 0) + 1 }
+        }
+        val sorted = counts.entries.sortedByDescending { it.value }.take(16)
+        if (sorted.isEmpty()) {
+            tagCloud.addView(TextView(this).apply {
+                text = "在正文里写 #标签 即可自动归类"
+                textSize = 11f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_hint))
+            })
+            return
+        }
+        sorted.forEach { (tag, count) ->
+            val selected = activeTag == tag
+            val chip = TextView(this).apply {
+                text = "#$tag  $count"
+                textSize = 11f
+                setTextColor(ContextCompat.getColor(
+                    this@MainActivity,
+                    if (selected) android.R.color.white else R.color.accent,
+                ))
+                background = ContextCompat.getDrawable(
+                    this@MainActivity,
+                    if (selected) R.drawable.bg_tab_active else R.drawable.bg_chip_unselected,
+                )
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                setOnClickListener {
+                    activeTag = if (activeTag == tag) null else tag
+                    currentFilter = "all"
+                    updateFilterStyles()
+                    renderTagCloud()
+                    applyFilter()
+                    showPage("timeline")
+                    bounce(this)
+                }
+            }
+            tagCloud.addView(chip)
+        }
+    }
+
+    private fun renderArchived() {
+        if (archivedPool.isEmpty()) {
+            tvWanderContent.text = "还没有沉睡的灵感，归档后可以在这里唤醒"
+            return
+        }
+        val idea = archivedPool[archivedIndex]
+        val days = ((System.currentTimeMillis() - idea.createdAt) / 86400000L).toInt()
+        tvWanderContent.text = "${idea.snippet.ifEmpty { idea.content.take(80) }}\n\n$days 天前"
+    }
+
+    private fun refresh() {
+        allIdeas = store.getAllActive()
+        applyFilter()
+        if (currentTab == "calendar") renderCalendar()
+        if (currentTab == "organize") renderOrganize()
+    }
+
+    private fun applyFilter() {
+        val keyword = editSearch.text.toString().trim().lowercase(Locale.getDefault())
+        val now = System.currentTimeMillis()
+        val result = allIdeas.filter { idea ->
+            val tags = (idea.tags + MarkdownParser.parseTags(idea.content)).distinct()
+            val matchTag = activeTag == null || tags.any {
+                it.equals(activeTag, ignoreCase = true) || it.startsWith("$activeTag/", ignoreCase = true)
+            }
+            val matchKeyword = keyword.isEmpty() ||
+                idea.content.lowercase(Locale.getDefault()).contains(keyword) ||
+                tags.any { it.lowercase(Locale.getDefault()).contains(keyword) }
+            val matchFilter = when (currentFilter) {
+                "today" -> isSameDay(idea.createdAt, now)
+                "week" -> now - idea.createdAt <= 7L * 86400000L
+                "remind" -> idea.remindAt > 0L || store.getTodos(idea.id).any { it.remindAt > 0L }
+                else -> true
+            }
+            matchTag && matchKeyword && matchFilter
+        }.sortedWith(compareByDescending<Idea> { it.pinned }.thenByDescending { it.createdAt })
+        adapter.submit(result)
+    }
+
+    // ---------- 通知点击直达 ----------
+    private fun handleNotificationOpen(intent: Intent?) {
+        val openId = intent?.getStringExtra(ReminderScheduler.EXTRA_OPEN_ID) ?: return
+        val idea = store.getById(openId) ?: return
+        loadIdeaIntoEditor(idea)
+        val line = intent?.getIntExtra(ReminderScheduler.EXTRA_TODO_LINE, -1) ?: -1
+        if (line >= 0) {
+            val todo = store.getTodos(openId).firstOrNull { it.lineIndex == line }
+            if (todo != null) showStatus("待办：${todo.text.take(30)}")
+        }
     }
 
     private fun requestNotificationPermission() {
@@ -159,7 +797,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ---------- 弹簧动画 ----------
+    // ---------- 动效 ----------
     private fun bounce(view: View, scale: Float = 0.86f, damping: Float = SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY, stiffness: Float = 420f) {
         view.scaleX = scale
         view.scaleY = scale
@@ -190,526 +828,59 @@ class MainActivity : AppCompatActivity() {
 
     private fun fadeIn(view: View) {
         view.alpha = 0f
-        view.translationY = 12f
-        view.animate().alpha(1f).translationY(0f).setDuration(200)
+        view.translationY = 8f
+        view.animate().alpha(1f).translationY(0f).setDuration(180)
             .setInterpolator(DecelerateInterpolator()).start()
     }
 
-    // ---------- 页面切换 ----------
-    private fun showPage(tab: String) {
-        currentTab = tab
-        pageCapture.visibility = if (tab == "capture") View.VISIBLE else View.GONE
-        pageFlow.visibility = if (tab == "flow") View.VISIBLE else View.GONE
-        pageWander.visibility = if (tab == "wander") View.VISIBLE else View.GONE
-        updateTabStyles()
-
-        when (tab) {
-            "capture" -> fadeIn(pageCapture)
-            "flow" -> fadeIn(pageFlow)
-            "wander" -> { renderWander(); fadeIn(pageWander) }
-        }
-    }
-
-    /** 三个 tab 同构：激活项换深色胶囊背景 + 白字，其余透明 + 灰字，结构完全一致 */
-    private fun updateTabStyles() {
-        val white = ContextCompat.getColor(this, android.R.color.white)
-        val gray = ContextCompat.getColor(this, R.color.text_sub)
-        val tabs = listOf(
-            Triple("capture", R.id.tabCapture, Pair(R.id.iconCapture, R.id.labelCapture)),
-            Triple("flow", R.id.tabFlow, Pair(R.id.iconFlow, R.id.labelFlow)),
-            Triple("wander", R.id.tabWander, Pair(R.id.iconWander, R.id.labelWander)),
-        )
-        tabs.forEach { (key, tabId, childIds) ->
-            val active = key == currentTab
-            val wrap = findViewById<View>(tabId)
-            wrap.background = ContextCompat.getDrawable(
-                this, if (active) R.drawable.bg_tab_active else R.drawable.bg_tab_inactive
-            )
-            findViewById<TextView>(childIds.first).setTextColor(if (active) white else gray)
-            findViewById<TextView>(childIds.second).setTextColor(if (active) white else gray)
-        }
-    }
-
-    private fun setupNavigation() {
-        findViewById<View>(R.id.tabCapture).setOnClickListener {
-            resetEditor()
-            showPage("capture")
-            bounce(it)
-            editContent.post { editContent.requestFocus() }
-        }
-        findViewById<View>(R.id.tabFlow).setOnClickListener {
-            showPage("flow"); applyFilter()
-        }
-        findViewById<View>(R.id.tabWander).setOnClickListener { showPage("wander") }
-    }
-
-    private fun setupFilters() {
-        val ids = mapOf(
-            "all" to R.id.filterAll,
-            "today" to R.id.filterToday,
-            "week" to R.id.filterWeek,
-            "remind" to R.id.filterRemind,
-        )
-        ids.forEach { (key, id) ->
-            findViewById<View>(id).setOnClickListener {
-                currentFilter = key
-                updateFilterStyles()
-                applyFilter()
-                bounce(it)
-            }
-        }
-        updateFilterStyles()
-    }
-
-    private fun updateFilterStyles() {
-        val ids = mapOf(
-            "all" to R.id.filterAll,
-            "today" to R.id.filterToday,
-            "week" to R.id.filterWeek,
-            "remind" to R.id.filterRemind,
-        )
-        val white = ContextCompat.getColor(this, android.R.color.white)
-        val gray = ContextCompat.getColor(this, R.color.text_sub)
-        ids.forEach { (key, id) ->
-            val tv = findViewById<TextView>(id)
-            val active = key == currentFilter
-            tv.background = ContextCompat.getDrawable(
-                this, if (active) R.drawable.bg_tab_active else R.drawable.bg_chip_unselected
-            )
-            tv.setTextColor(if (active) white else gray)
-        }
-    }
-
-    private fun setupMoods() {
-        moodViews.forEach { (mood, view) ->
-            view.setOnClickListener {
-                selectedMood = mood
-                updateMoodStyles()
-                bounce(view, scale = 0.7f, stiffness = 500f)
-            }
-        }
-        updateMoodStyles()
-    }
-
-    private fun updateMoodStyles() {
-        moodViews.forEach { (mood, view) ->
-            view.background = ContextCompat.getDrawable(this, moodDrawables[mood]!!)
-            val p = view.layoutParams
-            val size = if (mood == selectedMood) 38 else 30
-            p.width = size; p.height = size
-            view.layoutParams = p
-        }
-    }
-
-    private fun setupQuickTags() {
-        val chips = listOf(
-            Triple(R.id.quickWork, "工作", "工作"),
-            Triple(R.id.quickLife, "生活", "生活"),
-            Triple(R.id.quickNote, "随记", "随记")
-        )
-        chips.forEach { (id, tag, _) ->
-            val tv = findViewById<TextView>(id)
-            tv.setOnClickListener {
-                if (draftTags.contains(tag)) draftTags.remove(tag) else draftTags.add(tag)
-                renderDraftTags()
-                updateQuickTagStyles()
-                bounce(tv)
-            }
-        }
-        updateQuickTagStyles()
-    }
-
-    private fun updateQuickTagStyles() {
-        val chips = listOf(R.id.quickWork to "工作", R.id.quickLife to "生活", R.id.quickNote to "随记")
-        chips.forEach { (id, tag) ->
-            val tv = findViewById<TextView>(id)
-            val selected = draftTags.contains(tag)
-            tv.background = ContextCompat.getDrawable(this, if (selected) R.drawable.bg_chip_selected else R.drawable.bg_chip_unselected)
-            tv.setTextColor(ContextCompat.getColor(this, if (selected) android.R.color.white else R.color.text_sub))
-        }
-    }
-
-    private fun setupTagInput() {
-        findViewById<TextView>(R.id.btnAddTag).setOnClickListener { addTag() }
-        editTag.setOnEditorActionListener { _, _, _ -> addTag(); true }
-    }
-
-    private fun addTag() {
-        val tag = editTag.text.toString().trim().removePrefix("#")
-        if (tag.isNotEmpty() && !draftTags.contains(tag)) {
-            draftTags.add(tag)
-            renderDraftTags()
-            updateQuickTagStyles()
-        }
-        editTag.text.clear()
-    }
-
-    private fun renderDraftTags() {
-        val container = findViewById<LinearLayout>(R.id.draftTags)
-        container.removeAllViews()
-        draftTags.forEach { tag ->
-            val chip = TextView(this).apply {
-                text = "#$tag ×"
-                textSize = 11f
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.teal_deep))
-                background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_chip_unselected)
-                setPadding(20, 8, 20, 8)
-                setOnClickListener { draftTags.remove(tag); renderDraftTags(); updateQuickTagStyles() }
-            }
-            container.addView(chip)
-        }
-    }
-
-    private fun setupSearch() {
-        editSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) = applyFilter()
-        })
-    }
-
-    private fun setupButtons() {
-        val btnSave = findViewById<TextView>(R.id.btnSave)
-        btnSave.setOnClickListener { save(it) }
-        pressFeedback(btnSave)
-        val btnWander = findViewById<TextView>(R.id.btnWander)
-        btnWander.setOnClickListener { wanderNext(); bounce(btnWander, 0.8f) }
-        pressFeedback(btnWander)
-        findViewById<TextView>(R.id.btnPrevWander).setOnClickListener { wanderPrev() }
-        findViewById<TextView>(R.id.btnNextWander).setOnClickListener { wanderNext() }
-        findViewById<TextView>(R.id.btnUnarchive).setOnClickListener { unarchiveCurrent() }
-    }
-
-    // ---------- 提醒 ----------
-    private fun setupReminder() {
-        btnRemind.setOnClickListener { showRemindPicker() }
-        btnClearRemind.setOnClickListener {
-            draftRemindAt = 0L
-            updateRemindUI()
-        }
-        pressFeedback(btnRemind)
-        updateRemindUI()
-    }
-
-    private fun updateRemindUI() {
-        if (draftRemindAt == 0L) {
-            btnRemind.text = "◷  设置提醒"
-            btnClearRemind.visibility = View.GONE
-        } else {
-            btnRemind.text = "◷  ${remindText(draftRemindAt)}"
-            btnClearRemind.visibility = View.VISIBLE
-        }
-    }
-
-    private fun remindText(ts: Long): String {
-        val target = Calendar.getInstance().apply { timeInMillis = ts }
-        val today = Calendar.getInstance()
-        val dayLabel = when {
-            isSameDay(ts, System.currentTimeMillis()) -> "今天"
-            isSameDay(ts, System.currentTimeMillis() + 86400000L) -> "明天"
-            else -> SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(ts))
-        }
-        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ts))
-        return "$dayLabel $time"
-    }
-
-    private fun showRemindPicker() {
-        val items = arrayOf("1 小时后", "今晚 21:00", "明天 09:00", "自定义时间…")
-        AlertDialog.Builder(this)
-            .setTitle("设置提醒")
-            .setItems(items) { _, which ->
-                val cal = Calendar.getInstance()
-                when (which) {
-                    0 -> { cal.add(Calendar.HOUR_OF_DAY, 1); setDraftRemind(cal.timeInMillis) }
-                    1 -> {
-                        cal.set(Calendar.HOUR_OF_DAY, 21); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0)
-                        if (cal.timeInMillis <= System.currentTimeMillis()) cal.add(Calendar.DAY_OF_YEAR, 1)
-                        setDraftRemind(cal.timeInMillis)
-                    }
-                    2 -> {
-                        cal.add(Calendar.DAY_OF_YEAR, 1)
-                        cal.set(Calendar.HOUR_OF_DAY, 9); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0)
-                        setDraftRemind(cal.timeInMillis)
-                    }
-                    3 -> showCustomDateTime()
-                }
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
-    private fun showCustomDateTime() {
-        val now = Calendar.getInstance()
-        DatePickerDialog(
-            this,
-            { _, year, month, day ->
-                TimePickerDialog(
-                    this,
-                    { _, hour, minute ->
-                        val cal = Calendar.getInstance().apply {
-                            set(year, month, day, hour, minute, 0)
-                            set(Calendar.MILLISECOND, 0)
-                        }
-                        if (cal.timeInMillis <= System.currentTimeMillis()) {
-                            Toast.makeText(this@MainActivity, "请选未来的时间", Toast.LENGTH_SHORT).show()
-                        } else {
-                            setDraftRemind(cal.timeInMillis)
-                        }
-                    },
-                    now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true
-                ).show()
-            },
-            now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)
-        ).show()
-    }
-
-    private fun setDraftRemind(ts: Long) {
-        draftRemindAt = ts
-        updateRemindUI()
-        bounce(btnRemind)
-    }
-
-    private fun editReminder(idea: Idea) {
-        currentTab = "capture"
-        showPage("capture")
-        editContent.setText(idea.content)
-        draftTags = idea.tags.toMutableList()
-        renderDraftTags()
-        updateQuickTagStyles()
-        selectedMood = if (moodColors.containsKey(idea.mood)) idea.mood else "amber"
-        updateMoodStyles()
-        editingId = idea.id
-        draftRemindAt = idea.remindAt
-        updateRemindUI()
-        findViewById<TextView>(R.id.btnSave).text = "✓  更新灵感"
-        editContent.setSelection(editContent.text.length)
-        editContent.requestFocus()
-        Toast.makeText(this, "改好提醒后点保存", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun resetEditor() {
-        editingId = null
-        editContent.text.clear()
-        editTag.text.clear()
-        draftTags.clear()
-        renderDraftTags()
-        updateQuickTagStyles()
-        selectedMood = "amber"
-        updateMoodStyles()
-        draftRemindAt = 0L
-        updateRemindUI()
-        tvStatus.text = ""
-        findViewById<TextView>(R.id.btnSave).text = "✓  保存灵感"
-    }
-
-    private fun save(button: View) {
-        val content = editContent.text.toString().trim()
-        if (content.isEmpty()) {
-            tvStatus.text = "先写点什么吧"
-            return
-        }
-        if (editingId != null) {
-            val old = allIdeas.firstOrNull { it.id == editingId } ?: return
-            val updated = old.copy(
-                content = content, tags = draftTags.toList(), mood = selectedMood,
-                remindAt = draftRemindAt,
-                updatedAt = System.currentTimeMillis(), version = old.version + 1, dirty = true,
-            )
-            store.update(updated)
-            syncReminder(updated)
-            tvStatus.text = "已更新"
-            editingId = null
-        } else {
-            val created = Idea.create(content, draftTags.toList(), "text", selectedMood, draftRemindAt)
-            store.insert(created)
-            syncReminder(created)
-            tvStatus.text = "已保存到本机"
-        }
-        bounce(button)
-        refresh()
-        resetEditor()
-        showPage("flow")
-        val msg = if (draftRemindAt > 0L) "已记下，提醒已设好" else "已记下这条灵感"
+    private fun showStatus(msg: String) {
+        tvStatus.text = msg
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 
-    /** 保存/编辑后同步闹钟：有提醒就设，无提醒就撤 */
-    private fun syncReminder(idea: Idea) {
-        if (idea.remindAt > System.currentTimeMillis()) {
-            ReminderScheduler.schedule(this, idea)
-        } else {
-            ReminderScheduler.cancel(this, idea.id)
-        }
-    }
-
-    private fun startEdit(idea: Idea) {
-        editReminder(idea)
-    }
-
-    private fun togglePin(idea: Idea) {
-        store.update(idea.copy(
-            pinned = !idea.pinned, updatedAt = System.currentTimeMillis(),
-            version = idea.version + 1, dirty = true,
-        ))
-        refresh()
-    }
-
-    private fun archiveIdea(idea: Idea) {
-        ReminderScheduler.cancel(this, idea.id)
-        store.archive(idea.id, System.currentTimeMillis(), idea.version + 1)
-        refresh()
-        Toast.makeText(this, "已归档，去智能整理箱可唤醒", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun confirmDelete(idea: Idea) {
-        AlertDialog.Builder(this)
-            .setTitle("删除灵感")
-            .setMessage("确定删除这条灵感吗？")
-            .setPositiveButton("删除") { _, _ ->
-                ReminderScheduler.cancel(this, idea.id)
-                store.softDelete(idea.id, System.currentTimeMillis(), idea.version + 1)
-                if (editingId == idea.id) resetEditor()
-                refresh()
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
-    private fun refresh() {
-        allIdeas = store.getAllActive()
-        tvCount.text = "${allIdeas.size} 条"
-        applyFilter()
-    }
-
-    private fun applyFilter() {
-        val keyword = editSearch.text.toString().trim().lowercase(Locale.getDefault())
-        val now = System.currentTimeMillis()
-        val result = allIdeas.filter { idea ->
-            val matchKeyword = keyword.isEmpty() ||
-                idea.content.lowercase(Locale.getDefault()).contains(keyword) ||
-                idea.tags.any { it.lowercase(Locale.getDefault()).contains(keyword) }
-            val matchFilter = when (currentFilter) {
-                "today" -> isSameDay(idea.createdAt, now)
-                "week" -> now - idea.createdAt <= 7L * 24 * 60 * 60 * 1000
-                "remind" -> idea.remindAt > 0L
-                else -> true
-            }
-            matchKeyword && matchFilter
-        }.sortedWith(compareByDescending<Idea> { it.pinned }.thenByDescending { it.createdAt })
-        adapter.submit(result)
-        recentAdapter.submit(allIdeas.take(3))
-    }
-
-    // ---------- 智能整理箱 ----------
-    private var wanderIndex = 0
-    private var wanderPool: List<Idea> = emptyList()
-
-    private fun buildRhythmBar() {
-        val bar = findViewById<LinearLayout>(R.id.rhythmBar)
-        for (i in 0 until 9) {
-            val h = listOf(6, 12, 18, 9, 15, 7, 13, 5, 11)[i]
-            val v = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(3, h).apply { marginStart = 4; marginEnd = 4 }
-                background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_track)
-            }
-            bar.addView(v)
-        }
-    }
-
-    private fun renderWander() {
-        wanderPool = store.getArchived()
-        val fallback = allIdeas.filter { System.currentTimeMillis() - it.createdAt > 7L * 24 * 60 * 60 * 1000 }
-        if (wanderPool.isEmpty()) wanderPool = fallback
-        val tvContent = findViewById<TextView>(R.id.tvWanderContent)
-        val tvMeta = findViewById<TextView>(R.id.tvWanderMeta)
-        if (wanderPool.isEmpty()) {
-            tvContent.text = "还没有沉睡的灵感，先记一条吧"
-            tvMeta.text = ""
-            findViewById<TextView>(R.id.tvWanderHint).text = "随机漫步 · 今天已唤醒 $awakenedToday 条"
-            findViewById<LinearLayout>(R.id.suggestTags).removeAllViews()
-            return
-        }
-        if (wanderIndex >= wanderPool.size) wanderIndex = 0
-        val idea = wanderPool[wanderIndex]
-        tvContent.text = idea.content
-        val days = ((System.currentTimeMillis() - idea.createdAt) / 86400000).toInt()
-        tvMeta.text = "$days 天前 · ${moodName(idea.mood)}心情"
-        findViewById<TextView>(R.id.tvWanderHint).text = "随机漫步 · 今天已唤醒 $awakenedToday 条"
-        renderSuggestTags(idea)
-    }
-
-    private fun moodName(mood: String) = when (mood) {
-        "amber" -> "深蓝"; "teal" -> "蓝"; "purple" -> "浅蓝"; "pink" -> "雾蓝"; else -> "冰蓝"
-    }
-
-    private fun renderSuggestTags(idea: Idea) {
-        val box = findViewById<LinearLayout>(R.id.suggestTags)
-        box.removeAllViews()
-        val candidates = buildList {
-            idea.tags.forEach { add(it) }
-            if (idea.content.contains("设计")) add("设计哲学")
-            if (idea.content.contains("工具")) add("产品思考")
-            add("灵感")
-        }.distinct().take(3)
-        candidates.forEach { tag ->
-            val chip = TextView(this).apply {
-                text = "#$tag"
-                textSize = 11f
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.teal_deep))
-                background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_chip_unselected)
-                setPadding(20, 8, 20, 8)
-                setOnClickListener {
-                    if (!draftTags.contains(tag)) { draftTags.add(tag); renderDraftTags(); updateQuickTagStyles() }
-                    showPage("capture")
-                    Toast.makeText(this@MainActivity, "已带上 #$tag", Toast.LENGTH_SHORT).show()
-                }
-            }
-            box.addView(chip)
-        }
-    }
-
-    private fun wanderNext() {
-        if (wanderPool.isEmpty()) return
-        wanderIndex = (wanderIndex + 1) % wanderPool.size
-        renderWander()
-    }
-
-    private fun wanderPrev() {
-        if (wanderPool.isEmpty()) return
-        wanderIndex = (wanderIndex - 1 + wanderPool.size) % wanderPool.size
-        renderWander()
-    }
-
-    private fun unarchiveCurrent() {
-        if (wanderPool.isEmpty()) {
-            Toast.makeText(this, "没有可唤醒的灵感", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val idea = wanderPool[wanderIndex]
-        store.unarchive(idea.id, System.currentTimeMillis(), idea.version + 1)
-        awakenedToday++
-        refresh()
-        wanderPool = wanderPool.filter { it.id != idea.id }
-        wanderIndex = 0
-        renderWander()
-        Toast.makeText(this, "已放回时间轴", Toast.LENGTH_SHORT).show()
-    }
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     private fun isSameDay(a: Long, b: Long): Boolean {
         val ca = Calendar.getInstance().apply { timeInMillis = a }
         val cb = Calendar.getInstance().apply { timeInMillis = b }
-        return ca.get(Calendar.YEAR) == cb.get(Calendar.YEAR) && ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
+        return ca.get(Calendar.YEAR) == cb.get(Calendar.YEAR) &&
+            ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
     }
+
+    private fun startOfDay(ts: Long): Long = Calendar.getInstance().apply {
+        timeInMillis = ts
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+}
+
+/** 提醒时间文案：今天 / 明天 / M月d日 + HH:mm */
+private fun remindLabel(ts: Long): String {
+    val now = System.currentTimeMillis()
+    val dayLabel = when {
+        isSameDayStatic(ts, now) -> "今天"
+        isSameDayStatic(ts, now + 86400000L) -> "明天"
+        else -> SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(ts))
+    }
+    return "$dayLabel ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ts))}"
+}
+
+private fun isSameDayStatic(a: Long, b: Long): Boolean {
+    val ca = Calendar.getInstance().apply { timeInMillis = a }
+    val cb = Calendar.getInstance().apply { timeInMillis = b }
+    return ca.get(Calendar.YEAR) == cb.get(Calendar.YEAR) &&
+        ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
 }
 
 class IdeaAdapter(
-    private val onPin: (Idea) -> Unit,
     private val onEdit: (Idea) -> Unit,
+    private val onPin: (Idea) -> Unit,
+    private val onArchive: (Idea) -> Unit,
     private val onDelete: (Idea) -> Unit,
     private val onRemind: (Idea) -> Unit,
-    private val moodColors: Map<String, Int>,
-    private val moodStrokeDrawables: Map<String, Int>,
-    private val moodDotDrawables: Map<String, Int>,
+    private val store: IdeaStore,
 ) : RecyclerView.Adapter<IdeaAdapter.VH>() {
 
     private var items: List<Idea> = emptyList()
@@ -718,16 +889,17 @@ class IdeaAdapter(
     inner class VH(view: View) : RecyclerView.ViewHolder(view) {
         val tvTime: TextView = view.findViewById(R.id.tvTime)
         val tvDate: TextView = view.findViewById(R.id.tvDate)
-        val tvSource: TextView = view.findViewById(R.id.tvSource)
-        val tvPin: TextView = view.findViewById(R.id.tvPin)
-        val tvRemind: TextView = view.findViewById(R.id.tvRemind)
+        val tvTitle: TextView = view.findViewById(R.id.tvTitle)
         val tvContent: TextView = view.findViewById(R.id.tvContent)
         val tvTags: TextView = view.findViewById(R.id.tvTags)
-        val dot: View = view.findViewById(R.id.timelineDot)
-        val card: View = view.findViewById(R.id.cardBody)
+        val tvPin: TextView = view.findViewById(R.id.tvPin)
+        val tvTodoCount: TextView = view.findViewById(R.id.tvTodoCount)
+        val tvRemind: TextView = view.findViewById(R.id.tvRemind)
         val btnPin: TextView = view.findViewById(R.id.btnPin)
         val btnEdit: TextView = view.findViewById(R.id.btnEdit)
+        val btnArchive: TextView = view.findViewById(R.id.btnArchive)
         val btnDelete: TextView = view.findViewById(R.id.btnDelete)
+        val card: View = view.findViewById(R.id.cardBody)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -737,38 +909,82 @@ class IdeaAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val idea = items[position]
+        val ctx = holder.itemView.context
+        val accent = ContextCompat.getColor(ctx, R.color.accent)
         holder.tvTime.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(idea.createdAt))
         holder.tvDate.text = SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(idea.createdAt))
-        holder.tvSource.visibility = View.GONE
-        holder.tvPin.visibility = if (idea.pinned) View.VISIBLE else View.GONE
-        holder.tvContent.text = idea.content
-        holder.tvTags.text = if (idea.tags.isEmpty()) "" else idea.tags.joinToString("  ") { "#$it" }
-        holder.btnPin.text = if (idea.pinned) "★ 取消置顶" else "☆ 置顶"
-        holder.btnPin.setOnClickListener { onPin(idea) }
-        holder.btnEdit.setOnClickListener { onEdit(idea) }
-        holder.btnDelete.setOnClickListener { onDelete(idea) }
 
-        if (idea.remindAt > 0L) {
-            val target = Calendar.getInstance().apply { timeInMillis = idea.remindAt }
-            val now = Calendar.getInstance()
-            val dayLabel = when {
-                target.get(Calendar.YEAR) == now.get(Calendar.YEAR) && target.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR) -> "今天"
-                target.get(Calendar.YEAR) == now.get(Calendar.YEAR) && target.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR) + 1 -> "明天"
-                else -> SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(idea.remindAt))
-            }
-            val expired = idea.remindAt <= System.currentTimeMillis()
-            holder.tvRemind.text = "◷ ${dayLabel} ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(idea.remindAt))}${if (expired) " · 已过" else ""}"
+        val heading = MarkdownParser.firstHeading(idea.content)
+        holder.tvTitle.text = heading
+        holder.tvTitle.visibility = if (heading.isEmpty()) View.GONE else View.VISIBLE
+        holder.tvContent.text = MarkdownParser.renderInline(idea.content, accent)
+
+        val tags = (idea.tags + MarkdownParser.parseTags(idea.content)).distinct()
+        holder.tvTags.text = if (tags.isEmpty()) "" else tags.joinToString("  ") { "#$it" }
+
+        val todos = store.getTodos(idea.id).filter { !it.done }
+        holder.tvTodoCount.visibility = if (todos.isEmpty()) View.GONE else View.VISIBLE
+        holder.tvTodoCount.text = "${todos.size} 项待办"
+
+        val todoRemind = store.getTodos(idea.id).filter { it.remindAt > 0L }.minOfOrNull { it.remindAt } ?: 0L
+        val remindTs = maxOf(idea.remindAt, todoRemind)
+        if (remindTs > 0L) {
+            val expired = remindTs <= System.currentTimeMillis()
+            holder.tvRemind.text = remindLabel(remindTs) + if (expired) " · 已过" else ""
             holder.tvRemind.visibility = View.VISIBLE
             holder.tvRemind.setOnClickListener { onRemind(idea) }
         } else {
             holder.tvRemind.visibility = View.GONE
         }
 
-        val mood = if (moodColors.containsKey(idea.mood)) idea.mood else "amber"
+        holder.tvPin.visibility = if (idea.pinned) View.VISIBLE else View.GONE
+        holder.btnPin.text = if (idea.pinned) "取消置顶" else "置顶"
+        holder.btnPin.setOnClickListener { onPin(idea) }
+        holder.btnEdit.setOnClickListener { onEdit(idea) }
+        holder.btnArchive.setOnClickListener { onArchive(idea) }
+        holder.btnDelete.setOnClickListener { onDelete(idea) }
+        holder.card.setOnClickListener { onEdit(idea) }
+    }
+
+    override fun getItemCount() = items.size
+}
+
+class TodoAdapter(
+    private val onToggle: (TodoItem) -> Unit,
+    private val onRemind: (TodoItem) -> Unit,
+    private val onOpen: (TodoItem) -> Unit,
+) : RecyclerView.Adapter<TodoAdapter.VH>() {
+
+    private var items: List<TodoItem> = emptyList()
+    fun submit(list: List<TodoItem>) { items = list; notifyDataSetChanged() }
+
+    inner class VH(view: View) : RecyclerView.ViewHolder(view) {
+        val btnCheck: TextView = view.findViewById(R.id.btnCheck)
+        val tvTodoText: TextView = view.findViewById(R.id.tvTodoText)
+        val btnTodoRemind: TextView = view.findViewById(R.id.btnTodoRemind)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        val v = LayoutInflater.from(parent.context).inflate(R.layout.item_todo, parent, false)
+        return VH(v)
+    }
+
+    override fun onBindViewHolder(holder: VH, position: Int) {
+        val todo = items[position]
         val ctx = holder.itemView.context
-        holder.dot.background = androidx.core.content.ContextCompat.getDrawable(ctx, moodDotDrawables[mood]!!)
-        holder.card.background = androidx.core.content.ContextCompat.getDrawable(ctx, moodStrokeDrawables[mood]!!)
-        holder.dot.layoutParams.height = 8
+        holder.btnCheck.background = ContextCompat.getDrawable(
+            ctx, if (todo.done) R.drawable.bg_checkbox_done else R.drawable.bg_checkbox
+        )
+        holder.btnCheck.text = if (todo.done) "✓" else ""
+        holder.btnCheck.visibility = if (todo.lineIndex >= 0) View.VISIBLE else View.GONE
+        holder.tvTodoText.text = MarkdownParser.renderInline(
+            todo.text, ContextCompat.getColor(ctx, R.color.accent)
+        )
+        holder.tvTodoText.paint.isStrikeThruText = todo.done
+        holder.btnTodoRemind.text = if (todo.remindAt > 0L) remindLabel(todo.remindAt) else "设提醒"
+        holder.btnCheck.setOnClickListener { onToggle(todo) }
+        holder.tvTodoText.setOnClickListener { onOpen(todo) }
+        holder.btnTodoRemind.setOnClickListener { onRemind(todo) }
     }
 
     override fun getItemCount() = items.size

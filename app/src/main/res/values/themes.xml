@@ -7,7 +7,8 @@
         <item name="android:windowBackground">@color/bg_page</item>
         <item name="android:textColorPrimary">@color/text_main</item>
         <item name="android:textColorSecondary">@color/text_sub</item>
-        <item name="android:statusBarColor">@color/teal</item>
+        <item name="android:statusBarColor">@color/bg_page</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">true</item>
         <item name="android:navigationBarColor">@color/card</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
