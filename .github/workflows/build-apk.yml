@@ -40,12 +40,7 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build release APK (R8 minify + resource shrink)
-        run: |
-          set +e
-          ./gradlew assembleRelease --no-daemon 2>&1 | tee /tmp/build.log
-          code=${PIPESTATUS[0]}
-          tail -n 120 /tmp/build.log >> "$GITHUB_STEP_SUMMARY"
-          exit $code
+        run: ./gradlew assembleRelease --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -60,22 +55,10 @@ jobs:
           git config user.name "CI"
           git config user.email "ci@users.noreply.github.com"
           git checkout -B apk
+          rm -f build-log.txt
+          git add -A
           git add -f 灵感捕获.apk
           git commit -m "chore: publish APK $(date +%Y%m%d)" || echo "no changes"
-          git push -f origin apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish build log on failure
-        if: failure()
-        run: |
-          if [ ! -f /tmp/build.log ]; then exit 0; fi
-          git config user.name "CI"
-          git config user.email "ci@users.noreply.github.com"
-          git checkout -B apk
-          cp /tmp/build.log build-log.txt
-          git add -f build-log.txt
-          git commit -m "chore: publish build log" || echo "no log changes"
           git push -f origin apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
