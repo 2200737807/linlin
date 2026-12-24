@@ -57,6 +57,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnEditorRemind: TextView
     private lateinit var btnClearRemind: TextView
     private lateinit var btnSave: TextView
+    private lateinit var tvStatCount: TextView
+    private lateinit var tvStatSub: TextView
+    private lateinit var statBars: LinearLayout
+    private lateinit var statProgress: View
+    private lateinit var tvStatPercent: TextView
+    private lateinit var calendarStrip: LinearLayout
+    private lateinit var tvTagCount: TextView
+    private lateinit var tvTodoHeaderCount: TextView
+    private lateinit var tvRemindHeaderCount: TextView
 
     private lateinit var pageTimeline: View
     private lateinit var pageCalendar: View
@@ -114,6 +123,15 @@ class MainActivity : AppCompatActivity() {
         btnEditorRemind = findViewById(R.id.btnEditorRemind)
         btnClearRemind = findViewById(R.id.btnClearRemind)
         btnSave = findViewById(R.id.btnSave)
+        tvStatCount = findViewById(R.id.tvStatCount)
+        tvStatSub = findViewById(R.id.tvStatSub)
+        statBars = findViewById(R.id.statBars)
+        statProgress = findViewById(R.id.statProgress)
+        tvStatPercent = findViewById(R.id.tvStatPercent)
+        calendarStrip = findViewById(R.id.calendarStrip)
+        tvTagCount = findViewById(R.id.tvTagCount)
+        tvTodoHeaderCount = findViewById(R.id.tvTodoHeaderCount)
+        tvRemindHeaderCount = findViewById(R.id.tvRemindHeaderCount)
         pageTimeline = findViewById(R.id.pageTimeline)
         pageCalendar = findViewById(R.id.pageCalendar)
         pageOrganize = findViewById(R.id.pageOrganize)
@@ -212,8 +230,61 @@ class MainActivity : AppCompatActivity() {
             updateRemindUI()
             saveDraft()
         }
+        findViewById<View>(R.id.btnTopBell).setOnClickListener {
+            currentFilter = "remind"
+            activeTag = null
+            updateFilterStyles()
+            applyFilter()
+            showStatus("已筛选有提醒的灵感")
+            bounce(it)
+        }
+        findViewById<View>(R.id.btnTopSearch).setOnClickListener {
+            editSearch.requestFocus()
+            bounce(it)
+        }
         pressFeedback(btnEditorRemind)
         updateRemindUI()
+    }
+
+    /** 统计卡：今日数量 + 近 7 日迷你柱 + 珊瑚粉进度条 */
+    private fun renderStats() {
+        val now = System.currentTimeMillis()
+        val todayCount = allIdeas.count { isSameDay(it.createdAt, now) }
+        val todoCount = store.getAllTodos().count { !it.done }
+        val remindCount = allIdeas.count { it.remindAt > now } +
+            store.getAllTodos().count { it.remindAt > now && !it.done }
+        tvStatCount.text = todayCount.toString()
+        tvStatSub.text = "共 ${allIdeas.size} 条 · $todoCount 项待办 · $remindCount 个提醒"
+
+        statBars.removeAllViews()
+        val days = (6 downTo 0).map { offset ->
+            val ts = now - offset * 86400000L
+            allIdeas.count { isSameDay(it.createdAt, ts) }
+        }
+        val max = maxOf(1, days.maxOrNull() ?: 1)
+        val barWidth = dp(8)
+        val maxBarHeight = dp(46)
+        days.forEachIndexed { idx, count ->
+            val h = if (count == 0) dp(4) else (dp(8) + (maxBarHeight - dp(8)) * count / max).toInt()
+            val color = when (idx) {
+                6 -> R.drawable.bg_progress_coral
+                5 -> R.drawable.bg_progress_amber
+                else -> R.drawable.bg_progress_mint
+            }
+            statBars.addView(View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(barWidth, h).apply {
+                    if (idx > 0) leftMargin = dp(5)
+                }
+                background = ContextCompat.getDrawable(this@MainActivity, color)
+            })
+        }
+
+        val goal = maxOf(3, todayCount)
+        val percent = (todayCount * 100) / goal
+        val lp = statProgress.layoutParams
+        lp.width = (dp(240) * percent / 100).coerceAtLeast(dp(4))
+        statProgress.layoutParams = lp
+        tvStatPercent.text = "今天已捕捉 $todayCount 条 · 进度 $percent%"
     }
 
     private fun insertAtCursor(text: String) {
@@ -476,9 +547,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** 三个 tab 完全同构：激活项换胶囊背景 + 白字，结构一致，杜绝对齐跑偏 */
+    /** 三个 tab 完全同构：激活项换薄荷胶囊 + 明黄圆图标，结构一致，杜绝对齐跑偏 */
     private fun updateTabStyles() {
-        val white = ContextCompat.getColor(this, android.R.color.white)
+        val main = ContextCompat.getColor(this, R.color.text_main)
         val gray = ContextCompat.getColor(this, R.color.text_sub)
         val tabs = listOf(
             Triple("timeline", R.id.tabTimeline, Pair(R.id.iconTimeline, R.id.labelTimeline)),
@@ -490,8 +561,13 @@ class MainActivity : AppCompatActivity() {
             findViewById<View>(tabId).background = ContextCompat.getDrawable(
                 this, if (active) R.drawable.bg_tab_active else R.drawable.bg_tab_inactive
             )
-            findViewById<TextView>(childIds.first).setTextColor(if (active) white else gray)
-            findViewById<TextView>(childIds.second).setTextColor(if (active) white else gray)
+            val icon = findViewById<TextView>(childIds.first)
+            val label = findViewById<TextView>(childIds.second)
+            icon.background = ContextCompat.getDrawable(
+                this, if (active) R.drawable.bg_icon_circle_yellow else R.drawable.bg_icon_circle_gray
+            )
+            icon.setTextColor(if (active) main else gray)
+            label.setTextColor(if (active) main else gray)
         }
     }
 
@@ -536,15 +612,15 @@ class MainActivity : AppCompatActivity() {
             "week" to R.id.filterWeek,
             "remind" to R.id.filterRemind,
         )
-        val white = ContextCompat.getColor(this, android.R.color.white)
+        val amberText = ContextCompat.getColor(this, R.color.amber_deep_text)
         val gray = ContextCompat.getColor(this, R.color.text_sub)
         ids.forEach { (key, id) ->
             val tv = findViewById<TextView>(id)
             val active = key == currentFilter
             tv.background = ContextCompat.getDrawable(
-                this, if (active) R.drawable.bg_tab_active else R.drawable.bg_chip_unselected
+                this, if (active) R.drawable.bg_amber_chip else R.drawable.bg_chip_unselected
             )
-            tv.setTextColor(if (active) white else gray)
+            tv.setTextColor(if (active) amberText else gray)
         }
     }
 
@@ -574,8 +650,51 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 仿参考图的横向 7 日日期条，选中日为明黄胶囊 */
+    private fun renderCalendarStrip() {
+        calendarStrip.removeAllViews()
+        val base = Calendar.getInstance().apply {
+            set(calYear, calMonth, 1, 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val sel = Calendar.getInstance().apply { timeInMillis = selectedDayMillis }
+        val selDay = sel.get(Calendar.DAY_OF_MONTH)
+        val daysInMonth = base.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val start = (selDay - 3).coerceIn(1, maxOf(1, daysInMonth - 6))
+        val amberText = ContextCompat.getColor(this, R.color.amber_deep_text)
+        val gray = ContextCompat.getColor(this, R.color.text_sub)
+        for (d in start until minOf(daysInMonth + 1, start + 7)) {
+            val millis = Calendar.getInstance().apply {
+                set(calYear, calMonth, d, 0, 0, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val active = d == selDay
+            val cell = TextView(this).apply {
+                width = dp(40)
+                height = dp(34)
+                gravity = Gravity.CENTER
+                text = d.toString()
+                textSize = 12f
+                setTextColor(if (active) amberText else gray)
+                background = ContextCompat.getDrawable(
+                    this@MainActivity,
+                    if (active) R.drawable.bg_amber_chip else R.drawable.bg_chip_unselected
+                )
+                setOnClickListener {
+                    selectedDayMillis = millis
+                    renderCalendar()
+                    bounce(this, 0.8f)
+                }
+            }
+            calendarStrip.addView(cell, LinearLayout.LayoutParams(dp(40), dp(34)).apply {
+                if (d > start) leftMargin = dp(6)
+            })
+        }
+    }
+
     private fun renderCalendar() {
         tvCalendarMonth.text = "${calYear}年${calMonth + 1}月"
+        renderCalendarStrip()
         calendarGrid.removeAllViews()
         val first = Calendar.getInstance().apply {
             set(calYear, calMonth, 1, 0, 0, 0)
@@ -586,7 +705,7 @@ class MainActivity : AppCompatActivity() {
         val marked = allIdeas.map { startOfDay(it.createdAt) }.toSet()
         val selected = startOfDay(selectedDayMillis)
         val totalCells = ((offset + daysInMonth + 6) / 7) * 7
-        val white = ContextCompat.getColor(this, android.R.color.white)
+        val amberText = ContextCompat.getColor(this, R.color.amber_deep_text)
         val accent = ContextCompat.getColor(this, R.color.accent)
         val main = ContextCompat.getColor(this, R.color.text_main)
         val cellSize = dp(40)
@@ -615,7 +734,7 @@ class MainActivity : AppCompatActivity() {
                     when {
                         millis == selected -> {
                             cell.background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_calendar_selected)
-                            cell.setTextColor(white)
+                            cell.setTextColor(amberText)
                         }
                         millis in marked -> {
                             cell.background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_calendar_marked)
@@ -678,7 +797,9 @@ class MainActivity : AppCompatActivity() {
     private fun renderOrganize() {
         renderTagCloud()
         val todos = store.getAllTodos()
-        todoAdapter.submit(todos.filter { !it.done })
+        val undone = todos.filter { !it.done }
+        todoAdapter.submit(undone)
+        tvTodoHeaderCount.text = "${undone.size} 项"
         val now = System.currentTimeMillis()
         val ideaReminders = allIdeas.filter { it.remindAt > now }.map {
             TodoItem(
@@ -689,7 +810,9 @@ class MainActivity : AppCompatActivity() {
             )
         }
         val todoReminders = todos.filter { it.remindAt > now && !it.done }
-        remindAdapter.submit((ideaReminders + todoReminders).sortedBy { it.remindAt })
+        val upcoming = (ideaReminders + todoReminders).sortedBy { it.remindAt }
+        remindAdapter.submit(upcoming)
+        tvRemindHeaderCount.text = "${upcoming.size} 项"
         archivedPool = store.getArchived()
         if (archivedIndex >= archivedPool.size) archivedIndex = 0
         renderArchived()
@@ -703,6 +826,7 @@ class MainActivity : AppCompatActivity() {
             tags.forEach { counts[it] = (counts[it] ?: 0) + 1 }
         }
         val sorted = counts.entries.sortedByDescending { it.value }.take(16)
+        tvTagCount.text = "${sorted.size} 个"
         if (sorted.isEmpty()) {
             tagCloud.addView(TextView(this).apply {
                 text = "在正文里写 #标签 即可自动归类"
@@ -718,11 +842,11 @@ class MainActivity : AppCompatActivity() {
                 textSize = 11f
                 setTextColor(ContextCompat.getColor(
                     this@MainActivity,
-                    if (selected) android.R.color.white else R.color.accent,
+                    if (selected) R.color.amber_deep_text else R.color.sky_deep,
                 ))
                 background = ContextCompat.getDrawable(
                     this@MainActivity,
-                    if (selected) R.drawable.bg_tab_active else R.drawable.bg_chip_unselected,
+                    if (selected) R.drawable.bg_amber_chip else R.drawable.bg_sky_chip,
                 )
                 setPadding(dp(12), dp(6), dp(12), dp(6))
                 setOnClickListener {
@@ -751,6 +875,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refresh() {
         allIdeas = store.getAllActive()
+        renderStats()
         applyFilter()
         if (currentTab == "calendar") renderCalendar()
         if (currentTab == "organize") renderOrganize()
@@ -911,7 +1036,7 @@ class IdeaAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val idea = items[position]
         val ctx = holder.itemView.context
-        val accent = ContextCompat.getColor(ctx, R.color.accent)
+        val accent = ContextCompat.getColor(ctx, R.color.sky_deep)
         holder.tvTime.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(idea.createdAt))
         holder.tvDate.text = SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(idea.createdAt))
 
@@ -922,6 +1047,7 @@ class IdeaAdapter(
 
         val tags = (idea.tags + MarkdownParser.parseTags(idea.content)).distinct()
         holder.tvTags.text = if (tags.isEmpty()) "" else tags.joinToString("  ") { "#$it" }
+        holder.tvTags.visibility = if (tags.isEmpty()) View.GONE else View.VISIBLE
 
         val todos = store.getTodos(idea.id).filter { !it.done }
         holder.tvTodoCount.visibility = if (todos.isEmpty()) View.GONE else View.VISIBLE
