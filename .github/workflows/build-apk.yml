@@ -65,3 +65,17 @@ jobs:
           git push -f origin apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish build log on failure
+        if: failure()
+        run: |
+          if [ ! -f /tmp/build.log ]; then exit 0; fi
+          git config user.name "CI"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -B apk
+          cp /tmp/build.log build-log.txt
+          git add -f build-log.txt
+          git commit -m "chore: publish build log" || echo "no log changes"
+          git push -f origin apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
